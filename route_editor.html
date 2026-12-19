@@ -20,25 +20,52 @@
   #save { background: #075e54; color: white }
   button:disabled { opacity: .5; cursor: default }
   #error { color: #a23516 }
+  [hidden] { display: none !important }
+  #baidu { height: 520px; background: #edf3f6 }
+  #mode { margin-bottom: 16px }
+  button[aria-pressed=true] { color: white; background: #10567b }
   @media (max-width: 820px) { main { grid-template-columns: 1fr } }
 </style>
 <h1>本地路线编辑器</h1>
-<p>使用百度 BD-09 坐标。可直接粘贴路线点，也可导入截图绘制。图片和坐标仅在本机处理。</p>
+<p>百度 BD-09 坐标 · 切换绘制方式会保留路线点。</p>
+<div id="mode">
+  <button id="online" aria-pressed="false">百度地图点选</button>
+  <button id="offline" aria-pressed="true">离线绘制</button>
+</div>
 <main>
   <section>
+    <div id="web" hidden>
+      <form id="connect">
+        <label for="ak">百度地图浏览器端 AK</label>
+        <p>加载后将连接百度地图服务。请启用 JavaScript API，密钥仅在当前页面使用。</p>
+        <input type="password" id="ak" required autocomplete="off" placeholder="输入浏览器端 AK">
+        <button id="load">加载地图</button>
+        <p id="localHint">若遇到鉴权问题，请在项目目录运行 python route_editor.py，并在百度控制台允许 127.0.0.1。</p>
+      </form>
+      <form id="search" hidden>
+        <input id="place" required placeholder="输入城市和学校名称" aria-label="搜索地点">
+        <button>搜索地点</button>
+      </form>
+      <p id="status" role="status"></p>
+      <div id="baidu" hidden></div>
+    </div>
+    <div id="local">
     <label for="image">地图截图（可选）</label>
     <p>选择正北朝上的平面截图，范围以校园大小为宜。先在下方填写 A、B 坐标，再在图中依次点击这两个位置，尽量选对角相距较远的地标。</p>
     <input type="file" id="image" accept="image/png,image/jpeg,image/webp">
     <p id="hint" role="status"></p>
     <canvas id="map" width="800" height="470" aria-label="路线预览"></canvas>
+    </div>
   </section>
   <section>
+    <div id="calibration">
     <label for="a">参考点 A（经度,纬度）</label>
     <input id="a" type="text" placeholder="116.3100,40.0170">
     <label for="b">参考点 B（经度,纬度）</label>
     <input id="b" type="text" placeholder="116.3140,40.0140">
     <button id="reset">重新标定</button>
     <p>标定只影响底图，保留已填坐标。</p>
+    </div>
     <label for="points">路线点（每行一个经度,纬度）</label>
     <textarea id="points" rows="8" spellcheck="false" placeholder="116.3110,40.0160&#10;116.3120,40.0150"></textarea>
     <button id="undo">撤销末点</button>
@@ -52,6 +79,93 @@
 const el = id => document.getElementById(id);
 const canvas = el("map"), ctx = canvas.getContext("2d"), field = el("points");
 let photo = null, anchors = [], points = [];
+let map = null;
+const statusLine = el("status");
+const instructions = "拖动地图、滚轮缩放，单击添加路线点。虚线为返回段。";
+el("localHint").hidden = location.protocol !== "file:";
+
+function chooseMode(online) {
+  el("web").hidden = !online;
+  el("local").hidden = el("calibration").hidden = online;
+  el("online").setAttribute("aria-pressed", online);
+  el("offline").setAttribute("aria-pressed", !online);
+  if (online && map) map.checkResize?.();
+  render();
+}
+el("online").onclick = () => chooseMode(true);
+el("offline").onclick = () => chooseMode(false);
+
+function drawMap() {
+  map.clearOverlays();
+  const path = points.map(p => new BMapGL.Point(p.lng, p.lat));
+  if (!path.length) return;
+  if (path.length > 1) {
+    map.addOverlay(new BMapGL.Polyline(path, {strokeColor:"#1167c2", strokeWeight:5}));
+  }
+  if (path.length > 2) {
+    map.addOverlay(new BMapGL.Polyline([path[path.length-1], path[0]],
+      {strokeColor:"#05734f", strokeStyle:"dashed"}));
+  }
+  map.addOverlay(new BMapGL.Marker(path[0]));
+  if (path.length > 1) map.addOverlay(new BMapGL.Marker(path[path.length-1]));
+}
+
+el("connect").onsubmit = event => {
+  event.preventDefault();
+  const ak = el("ak").value.trim();
+  if (!ak) return;
+  el("load").disabled = true;
+  statusLine.textContent = "正在加载百度地图…";
+  const script = document.createElement("script");
+  const timer = setTimeout(fail, 15000);
+  function fail() {
+    clearTimeout(timer);
+    script.remove();
+    window.initBaidu = () => {};
+    map = null;
+    el("baidu").hidden = true;
+    el("load").disabled = false;
+    statusLine.textContent = "加载失败，请检查网络、AK 和域名白名单，或切换到离线绘制。";
+  }
+  window.initBaidu = () => {
+    clearTimeout(timer);
+    try {
+      el("baidu").hidden = false;
+      map = new BMapGL.Map("baidu");
+      const start = points[0] || {lng:116.310247, lat:40.016436};
+      map.centerAndZoom(new BMapGL.Point(start.lng, start.lat), 17);
+      map.enableScrollWheelZoom(true);
+      map.disableDoubleClickZoom();
+      map.addEventListener("click", ({latlng}) => {
+        field.value = (field.value.trim() + "\n" + latlng.lng.toFixed(7) + "," +
+                       latlng.lat.toFixed(7)).trim();
+        render();
+      });
+      render();
+      el("connect").hidden = true;
+      el("ak").value = "";
+      el("search").hidden = false;
+      statusLine.textContent = instructions;
+    } catch {
+      fail();
+    }
+  };
+  script.onerror = fail;
+  script.src = "https://api.map.baidu.com/api?v=1.0&type=webgl&callback=initBaidu&ak=" +
+               encodeURIComponent(ak);
+  document.head.append(script);
+};
+el("search").onsubmit = event => {
+  event.preventDefault();
+  const search = new BMapGL.LocalSearch(map, {
+    onSearchComplete(results) {
+      const place = results?.getPoi?.(0);
+      if (place) map.centerAndZoom(place.point, 17);
+      statusLine.textContent = place ? place.title + " · " + instructions : "未找到地点，请补充城市名称。";
+    }
+  });
+  search.search(el("place").value.trim());
+};
 
 function parsePair(line, label) {
   const parts = line.trim().split(/\s*[,，]\s*|\s+/);
@@ -103,11 +217,16 @@ function render() {
     });
   } catch (err) {
     el("error").textContent = err.message;
+    if (map) map.clearOverlays();
     return;
   }
   const valid = points.some(p => p.lng !== points[0].lng || p.lat !== points[0].lat);
   el("save").disabled = !valid;
   el("summary").textContent = valid ? points.length + " 个点，程序会自动闭合路线。" : "至少需要两个不同的路线点。";
+  if (!el("web").hidden) {
+    if (map) drawMap();
+    return;
+  }
   if (!photo && !points.length) {
     ctx.fillStyle = "#425970";
     ctx.font = "20px sans-serif";
@@ -203,6 +322,6 @@ el("save").onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 };
-render();
+chooseMode(location.hostname === "127.0.0.1");
 </script>
 </html>

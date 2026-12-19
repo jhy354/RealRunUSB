@@ -51,6 +51,39 @@ class RouteEditorTests(unittest.TestCase):
                 self.page.fill("#points", text)
                 self.assertTrue(self.page.is_disabled("#save"))
 
+    def test_baidu_clicks_with_mock_sdk(self):
+        page = self.page
+        page.route("https://api.map.baidu.com/**", lambda route: route.fulfill(
+            content_type="application/javascript", body="""
+            window.BMapGL = {
+                Map: class {
+                    centerAndZoom() {}
+                    enableScrollWheelZoom() {}
+                    disableDoubleClickZoom() {}
+                    addEventListener(name, fn) { window.pick = fn; }
+                    clearOverlays() { window.layers = []; }
+                    addOverlay(layer) { layers.push(layer); }
+                },
+                Point: class { constructor(lng, lat) { Object.assign(this, {lng, lat}); } },
+                Marker: class {},
+                Polyline: class {}
+            };
+            initBaidu();
+            """))
+        page.click("#online")
+        page.fill("#ak", "test-only")
+        page.click("#load")
+        page.locator("#search").wait_for()
+        for lng in (116.31, 116.32, 116.33):
+            page.evaluate("lng => pick({latlng:{lng, lat:40}})", lng)
+        self.assertEqual(page.evaluate("layers.length"), 4)
+        page.click("#undo")
+        self.assertEqual(page.evaluate("layers.length"), 3)
+        page.click("#offline")
+        self.assertEqual(page.input_value("#points").splitlines(),
+                         ["116.3100000,40.0000000", "116.3200000,40.0000000"])
+        self.assertTrue(page.is_enabled("#save"))
+
     def test_draw_and_undo(self):
         page = self.page
         canvas = page.locator("#map")

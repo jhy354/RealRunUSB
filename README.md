@@ -1,6 +1,6 @@
 # RealRunUSB · Windows 桌面测试版
 
-**[下载最新版 · Windows x64 便携版（v2.0.0-beta.1，95.8 MB）](https://github.com/jhy354/RealRunUSB/releases/download/v2.0.0-beta.1/RealRun-iOS27-Beta-Windows-x64.zip)** · [查看所有版本](https://github.com/jhy354/RealRunUSB/releases)
+**[下载最新版 · Windows x64 便携版（v2.0.0-beta.2，95.7 MB）](https://github.com/jhy354/RealRunUSB/releases/download/v2.0.0-beta.2/RealRunUSB-Windows-x64-beta.2.zip)** · [查看所有版本](https://github.com/jhy354/RealRunUSB/releases)
 
 便携版已内置 Python，无需安装 WinTun 或以管理员身份运行。请使用上方链接下载，GitHub 的 **Code → Download ZIP** 仅包含源码。
 

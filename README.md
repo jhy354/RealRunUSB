@@ -10,13 +10,17 @@
 4. 打开“连接检查”，核对配对、系统版本、开发者模式和开发者镜像。开发者模式需在手机“设置 → 隐私与安全性”中开启，按系统提示重启并确认。[Apple 操作说明](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)
 5. 若镜像未挂载，保持手机解锁，点击“挂载镜像”。确认成功后，点击“示例路线”或自行绘制，再点击“开始运行”。结束时点击“停止并恢复”，在手机地图核对真实位置。
 
-USB 自动连接使用 [pymobiledevice3 用户态隧道](https://doronz88.github.io/pymobiledevice3/guides/network-stacks/)，无需管理员权限。当前桌面版自动检查的版本范围是 iOS 17.4 至 26.x，真机验证版本为 iOS 18.7。已有 RSD 隧道的用户可在“参数设置”中选择手动模式，填写地址和端口。
+USB 自动连接使用 [pymobiledevice3 用户态隧道](https://doronz88.github.io/pymobiledevice3/guides/network-stacks/)，无需管理员权限。iOS 17.4 至 26.x 沿用原挂载流程，真机验证版本为 iOS 18.7。**iOS 27.x 为实验支持，尚无真机验证。**已有 RSD 隧道的用户可在“参数设置”中选择手动模式，填写地址和端口。
 
 ## 镜像下载和挂载
 
-- 已挂载时直接复用。首次下载使用[固定版本的镜像源](https://github.com/doronz88/DeveloperDiskImage/tree/a9ae4c1c47105d195d860badf04c0e2a835b99d8/PersonalizedImages/Xcode_iOS_DDI_Personalized)，构建号为 `27B52`，三个文件共约 17.06 MiB。
+已挂载时直接复用。程序根据设备系统版本分开选择镜像，两个缓存互不覆盖。
+
+- **iOS 27.x（实验）** 使用 [Cryptex1 镜像](https://github.com/doronz88/DeveloperDiskImage/tree/a9ae4c1c47105d195d860badf04c0e2a835b99d8/PersonalizedImages/Xcode_iOS_DDI_Cryptex)，5 个文件共约 17.21 MiB，缓存目录为 `Xcode_iOS_DDI_Cryptex`。下载后通过 USB 建立 RSD 隧道，核对设备和服务能力，再请求签名并安装。安装后会重新查询是否已挂载。无对应服务时停止，不切换到旧镜像。
+- 若提示 Cryptex 已安装但未挂载，请重启手机、解锁后重新检查。程序不会自动卸载已有 Cryptex。进度中断时也请先检查状态再重试。
+- **iOS 17.4 至 26.x** 首次下载使用[固定版本的镜像源](https://github.com/doronz88/DeveloperDiskImage/tree/a9ae4c1c47105d195d860badf04c0e2a835b99d8/PersonalizedImages/Xcode_iOS_DDI_Personalized)，构建号为 `27B52`，三个文件共约 17.06 MiB。
 - 进度条按本次需要下载的字节数显示百分比、已下载量和总量。**100% 只表示下载完成**。程序接着校验文件、按需向 Apple 请求签名、传输到设备、挂载并回读状态，以最终确认结果为准。
-- 程序在 pymobiledevice3 数据目录的 `Xcode_iOS_DDI_Personalized` 下缓存文件。大小和 SHA-256 都匹配的文件会跳过下载，损坏或缺失的文件单独重下。下载失败时每个文件最多尝试三次。点击“取消挂载”后，未校验完成的文件不会替换缓存。取消不能撤销设备已完成的操作，请重新检查。
+- 旧版镜像缓存在 `Xcode_iOS_DDI_Personalized`。两类镜像都使用 pymobiledevice3 数据目录。大小和 SHA-256 都匹配的文件会跳过下载，损坏或缺失的文件单独重下。下载失败时每个文件最多尝试三次。点击“取消挂载”后，未校验完成的文件不会替换缓存。取消不能撤销设备已完成的操作，请重新检查。
 - 签名请求使用 HTTPS，随包附带的 `apple-root.pem` 仅用于验证 Apple 签名服务，不导入 Windows 证书库。下载或签名失败时检查网络、系统时间和代理。设备锁定时请先解锁再重试。
 
 ## 连接变化与异常恢复
@@ -39,4 +43,6 @@ USB 自动连接使用 [pymobiledevice3 用户态隧道](https://doronz88.github
 
 源码使用 Python 3.11。安装 `requirements.txt` 后用 Python 打开 `main.py` 即可启动 GUI。`RealRun.cs` 为 Windows 便携包启动器。测试环境额外安装 Playwright 和 Chrome，使用 unittest discovery 运行 `tests` 下的测试。
 
-本版通过 13 项后台测试和 4 项浏览器测试。实际验证了 Windows 便携包启动、镜像从空缓存下载及进度显示、iOS 18.7 真机连接检查和已挂载跳过逻辑。插拔、清除失败恢复和首次挂载流程使用模拟设备测试。本次未卸载真机现有镜像，也未在全新 Windows 系统上测试首次安装。
+iOS 27 测试覆盖版本分流、真实镜像下载、完整性检查、缓存复用及底层库的镜像解析。设备接口和 Apple 签名响应通过模拟对象验证，尚未在 iOS 27 真机上确认签名、挂载和定位恢复。未验证的版本请先在测试设备上检查。
+
+默认离线测试使用模拟镜像数据。可将可选环境变量 `REALRUN_DDI_TEST_DIR` 指向含 5 个已校验文件的 `Xcode_iOS_DDI_Cryptex` 目录，让安装流程测试使用真实镜像。两种测试都不会向手机下发指令。

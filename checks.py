@@ -1,7 +1,7 @@
 """Read-only diagnostics. Never pair, enable developer mode or mount automatically."""
 import asyncio
 import ctypes
-from packaging.version import Version
+from image_mount import image_kind
 import sys
 
 from pymobiledevice3.lockdown import create_using_usbmux
@@ -37,8 +37,11 @@ async def _inspect():
                                  autopair=False) as device:
             version = device.product_version
             if version:
-                record("系统版本", Version("17.4") <= Version(version) < Version("27"),
-                       f"iOS {version} · USB 版支持 17.4 至 26.x")
+                kind = image_kind(version)
+                label = "Cryptex 实验支持，未经真机验证" if kind == "Cryptex" else "Personalized"
+                if not kind:
+                    label = "超出适配范围 17.4 至 27.x"
+                record("系统版本", bool(kind), f"iOS {version} · {label}")
             record("配对与信任", device.paired, "已配对" if device.paired else "请解锁并信任电脑后重试")
             if not device.paired:
                 return rows

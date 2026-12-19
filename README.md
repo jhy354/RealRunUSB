@@ -1,30 +1,42 @@
-# RealRun · iOS 路线模拟桌面版
+# RealRun USB · Windows 桌面测试版
 
-Windows 桌面应用。请仅在获授权的测试设备上使用。程序模拟定位，不生成步数或步频，未验证微信小程序兼容性。原命令行入口已移除。
+在电脑上绘制路线，通过 USB 连接已授权的 iPhone 或 iPad，测试 iOS 定位。程序只模拟地理位置，不生成步数、步频或运动传感器数据。第三方应用能否采用模拟位置取决于应用自身。
 
-## 启动
+## 第一次使用
 
-Windows x64 便携包请完整解压，双击 RealRun.exe。需安装 Microsoft Edge WebView2 运行时以及 Apple 设备驱动。自动隧道需要管理员权限，可右键 RealRun.exe 选择“以管理员身份运行”。不要单独移动 exe。
+1. **完整解压 Windows x64 便携包**，保留同目录的 `RealRun.exe`、`app` 和 `runtime`，双击 `RealRun.exe`。便携包已包含 Python 和第三方库，无需自行安装 Python 或 WinTun。GitHub 的 **Code → Download ZIP** 是源代码，不含运行时。
+2. 启动器会检查关键文件和 WebView2。若提示缺少组件，请重新解压，或按提示前往 [Microsoft WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) 安装运行时。
+3. 用支持数据传输的 USB 线连接一台设备，解锁后在手机上确认信任。若 USB 通信不可用，请在“连接检查”中点击“获取 Apple 设备”，安装或修复 [Apple 设备](https://apps.microsoft.com/detail/9np83lwlpz9k)，并确认该应用能识别手机。
+4. 打开“连接检查”，核对配对、系统版本、开发者模式和开发者镜像。开发者模式需在手机“设置 → 隐私与安全性”中开启，按系统提示重启并确认。[Apple 操作说明](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)
+5. 若镜像未挂载，保持手机解锁，点击“挂载镜像”。确认成功后，点击“示例路线”或自行绘制，再点击“开始运行”。结束时点击“停止并恢复”，在手机地图核对真实位置。
 
-源码使用 Python 3.11，在独立环境安装 requirements.txt 后用 Python 打开 main.py，直接进入 GUI。RealRun.cs 是便携包启动器，使用同目录 runtime 下的 pythonw.exe 和 app 下的 main.py。
+USB 自动连接使用 [pymobiledevice3 用户态隧道](https://doronz88.github.io/pymobiledevice3/guides/network-stacks/)，无需管理员权限。当前桌面版自动检查的版本范围是 iOS 17.4 至 26.x，真机验证版本为 iOS 18.7。已有 RSD 隧道的用户可在“参数设置”中选择手动模式，填写地址和端口。
 
-## 设备检查
+## 镜像下载和挂载
 
-用数据线连接一台 iPhone 或 iPad，解锁并信任电脑。点击“连接检查”核对 USB、配对、系统版本、管理员权限、开发者模式和镜像状态。检查是只读的，未检测不等于已关闭。
+- 已挂载时直接复用。首次下载使用[固定版本的镜像源](https://github.com/doronz88/DeveloperDiskImage/tree/a9ae4c1c47105d195d860badf04c0e2a835b99d8/PersonalizedImages/Xcode_iOS_DDI_Personalized)，构建号为 `27B52`，三个文件共约 17.06 MiB。
+- 进度条按本次需要下载的字节数显示百分比、已下载量和总量。**100% 只表示下载完成**。程序接着校验文件、按需向 Apple 请求签名、传输到设备、挂载并回读状态，以最终确认结果为准。
+- 程序在 pymobiledevice3 数据目录的 `Xcode_iOS_DDI_Personalized` 下缓存文件。大小和 SHA-256 都匹配的文件会跳过下载，损坏或缺失的文件单独重下。下载失败时每个文件最多尝试三次。点击“取消挂载”后，未校验完成的文件不会替换缓存。取消不能撤销设备已完成的操作，请重新检查。
+- 签名请求使用 HTTPS，随包附带的 `apple-root.pem` 仅用于验证 Apple 签名服务，不导入 Windows 证书库。下载或签名失败时检查网络、系统时间和代理。设备锁定时请先解锁再重试。
 
-- 推荐 iOS 18 及以上。开发者模式可在设备“设置 → 隐私与安全性”中检查，按系统提示重启并确认。
-- 镜像未挂载时点击“挂载镜像”，完成后重新检查。首次挂载可能需要联网。
-- 已有隧道时，在“参数设置”中勾选手动隧道并填写 RSD 地址和端口。该模式允许连接其他主机，不依赖本机 USB 检查。
+## 连接变化与异常恢复
 
-## 路线与运行
+程序启动时自动检查设备，此后约每 2.5 秒查询 USB 设备列表。设备插拔或更换时会刷新状态。自动运行期间原设备断开或接入多台设备时，程序会请求停止。不会在重新连接后自动恢复跑动。
 
-1. 在线地图可拖动缩放、搜索地点、单击选点，使用“撤销末点”或“清空”修正。至少两个不同点，终点自动返回起点。离线模式支持粘贴百度 BD-09 经纬度或用两个参考点标定正北朝上的局部截图。两种模式草稿独立，退出或导入前请保存。
-2. “示例路线”加载 route.txt。“导入路线”读取逗号分隔的坐标对象，带 crs=WGS84 的点直接读取，旧文件默认按 BD-09 转换。导入后在在线地图预览。“导入配置”读取 YAML 及其所在目录下指定的路线。
-3. 参数设置包含速度、更新间隔、配速浮动、偏移、分段数、隧道超时、调试日志和深色主题。保存到当前用户的 RealRun/settings.json，Windows 下位于本地应用数据目录。
-4. 点击“开始运行”，在“运行日志”查看进度。点击“停止并恢复”或关闭窗口时，程序会尝试清除模拟定位并断开连接。请在设备上核实定位已恢复，必要时重启设备。
+停止、关闭窗口或运行出错时，程序会尝试清除模拟定位并关闭连接。运行期间界面超过 30 秒没有响应时，后台会请求停止。断电、拔线或强制结束进程可能使清除指令无法送达。
 
-在线使用 [OpenStreetMap](https://www.openstreetmap.org/copyright) 公共底图，请遵守[使用规则](https://operations.osmfoundation.org/policies/tiles/)。提交的搜索词将发往 [Photon](https://github.com/komoot/photon)，仅适合偶尔查询。Leaflet 许可证见 leaflet/LICENSE。
+**再次打开后若出现恢复提示**，请通过 USB 连接并解锁上次使用的设备，确认镜像已挂载，点击“恢复原设备定位”。程序使用本地保存的设备标识摘要核对设备，匹配后才发送清除指令。请在设备上核实结果，必要时重启手机。恢复标记和设置分别位于 `%LOCALAPPDATA%\RealRun\pending-clear` 和 `settings.json`。
 
-## 测试
+## 路线与设置
 
-开发环境另装 Playwright 及 Chrome，在仓库根目录用 unittest discovery 运行 tests 目录。设备状态分支及取消清理使用模拟对象，无法替代真机连接验证。
+- 在线地图可搜索、拖动和缩放，单击添加路线点，支持撤销、清空、查看全线、导入及保存。至少需要两个不同点，程序会连接终点与起点。
+- 离线模式接受每行一个百度 BD-09 经纬度坐标，也可导入正北朝上的局部地图截图，用两个参考点标定。在线和离线草稿分开保存于当前窗口，关闭或导入前请先保存文件。
+- 路线文件使用逗号分隔的坐标对象。带 `"crs":"WGS84"` 的点直接读取，旧文件默认按 BD-09 转换。导入后在在线地图预览。
+- 参数设置包含速度、更新间隔、配速浮动、偏移、分段数、隧道超时、调试日志和深色模式。“导入配置”会读取 YAML 及其指定的路线。
+- 在线底图使用 [OpenStreetMap](https://www.openstreetmap.org/copyright)，请遵守[使用规则](https://operations.osmfoundation.org/policies/tiles/)。提交搜索时会将关键词发送给 [Photon](https://github.com/komoot/photon)。Leaflet 许可见 [leaflet/LICENSE](leaflet/LICENSE)。
+
+## 开发和验证
+
+源码使用 Python 3.11。安装 `requirements.txt` 后用 Python 打开 `main.py` 即可启动 GUI。`RealRun.cs` 为 Windows 便携包启动器。测试环境额外安装 Playwright 和 Chrome，使用 unittest discovery 运行 `tests` 下的测试。
+
+本版通过 13 项后台测试和 4 项浏览器测试。实际验证了 Windows 便携包启动、镜像从空缓存下载及进度显示、iOS 18.7 真机连接检查和已挂载跳过逻辑。插拔、清除失败恢复和首次挂载流程使用模拟设备测试。本次未卸载真机现有镜像，也未在全新 Windows 系统上测试首次安装。

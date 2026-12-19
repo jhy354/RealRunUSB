@@ -4,9 +4,11 @@ import json
 import logging
 import math
 import os
-import subprocess
+import hashlib
+import webbrowser
 import sys
 import threading
+import time
 from collections import deque
 from dataclasses import asdict
 from http.server import ThreadingHTTPServer
@@ -16,10 +18,11 @@ import webview
 from config import Config, load_config
 from route import load_route, convert_points
 from route_editor import EditorHandler
-from tunnel import start_tunnel, stop_tunnel
+from contextlib import AsyncExitStack
 
 ROOT = Path(__file__).resolve().parent
 HOME = Path(os.getenv("LOCALAPPDATA") or Path.home()) / "RealRun"
+RECOVERY = HOME / "pending-clear"
 PREFS = HOME / "settings.json"
 log = logging.getLogger("realrun")
 window = None
@@ -72,11 +75,55 @@ class Desktop:
         self._worker = self._loop = self._task = None
         self._cancel = threading.Event()
         self._state = "就绪"
+        self._progress = None
+        self._action = ""
+        self._heartbeat = time.monotonic()
+        self._usb = None
+        self._serial = None
+
+    def _report(self, phase, done=0, total=0):
+        if self._cancel.is_set():
+            return
+        if not total and self._progress and self._progress["total"]:
+            done = total = self._progress["total"]
+        self._progress = dict(phase=phase, done=done, total=total)
+
+    def install_driver(self):
+        webbrowser.open("https://apps.microsoft.com/detail/9np83lwlpz9k")
+
+    def usb_changed(self):
+        from pymobiledevice3.usbmux import list_devices
+
+        async def snapshot():
+            devices = await asyncio.wait_for(list_devices(), 3)
+            return tuple(sorted(d.serial for d in devices if d.connection_type == "USB"))
+
+        try:
+            current = asyncio.run(snapshot())
+        except Exception:
+            current = None
+        changed = current != self._usb
+        self._usb = current
+        if changed and self._worker and self._serial and current != (self._serial,):
+            log.warning("USB 连接变化，正在停止。请重新连接原设备检查定位。")
+            self.stop()
+        return changed
+
+
+    def _watch_ui(self, worker):
+        while worker.is_alive():
+            worker.join(2)
+            if self._worker is worker and time.monotonic() - self._heartbeat > 30:
+                log.warning("界面超过 30 秒无响应，正在停止并清理")
+                self.stop()
+                return
 
     def status(self):
+        self._heartbeat = time.monotonic()
         with self._lock:
             busy = self._worker is not None
-            return dict(busy=busy, state=self._state, lines=list(messages.lines.copy()))
+            return dict(busy=busy, state=self._state, lines=list(messages.lines.copy()),
+                        recovery=RECOVERY.exists(), progress=self._progress, action=self._action)
 
     def preferences(self):
         if PREFS.exists():
@@ -116,8 +163,8 @@ class Desktop:
         return inspect_device()
 
     def start(self, action, values, points):
-        cfg = settings(values)
-        if action not in ("mount", "run"):
+        cfg = settings(values) if action == "run" else Config()
+        if action not in ("mount", "run", "recover"):
             raise ValueError("未知操作")
         route = convert_points(points) if action == "run" else []
         if action == "run":
@@ -134,11 +181,15 @@ class Desktop:
         with self._lock:
             if self._worker:
                 raise RuntimeError("请先停止当前任务")
+            self._action = action
+            self._progress = self._serial = None
             self._cancel.clear()
             self._state = "准备中"
             logging.getLogger().setLevel(logging.DEBUG if cfg.debug else logging.INFO)
             self._worker = threading.Thread(target=self._run, args=(action, cfg, values, route))
+            self._heartbeat = time.monotonic()
             self._worker.start()
+            threading.Thread(target=self._watch_ui, args=(self._worker,), daemon=True).start()
 
     def _run(self, *args):
         try:
@@ -148,10 +199,16 @@ class Desktop:
             self._state = "已停止"
         except Exception as exc:
             self._state = "操作失败"
-            log.error("%s", exc, exc_info=args[1].debug)
+            detail = str(exc) or type(exc).__name__
+            if "DeviceLocked" in detail:
+                detail = "设备已锁定，请解锁并保持亮屏后重试"
+            if isinstance(exc, TimeoutError):
+                detail = "操作超时，请检查连接并重试"
+            log.error("%s", detail, exc_info=args[1].debug)
         finally:
             with self._lock:
                 self._worker = self._loop = self._task = None
+                self._progress = self._serial = None
 
     async def _execute(self, action, cfg, values, route):
         self._loop = asyncio.get_running_loop()
@@ -159,42 +216,63 @@ class Desktop:
         if self._cancel.is_set():
             return
         if action == "mount":
+            from image_mount import mount
             self._state = "挂载镜像中"
-            child = await asyncio.create_subprocess_exec(
-                sys.executable, "-m", "pymobiledevice3", "mounter", "auto-mount",
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             try:
-                output, _ = await asyncio.wait_for(child.communicate(), 120)
-                log.info(output.decode(errors="replace")[-1500:])
-                if child.returncode:
-                    raise RuntimeError("挂载失败，请检查 USB、驱动和开发者模式")
-            finally:
-                if child.returncode is None:
-                    child.kill()
-                    await child.wait()
+                async with asyncio.timeout(240):
+                    await mount(self._report, self._cancel)
+            except TimeoutError:
+                self._cancel.set()
+                raise
+            if self._progress:
+                log.info(self._progress["phase"])
             return
-        from simulation import LocationSimulator
-        proc = sim = None
-        try:
-            if values.get("manual"):
-                host, port = values["host"].strip(), int(values["port"])
-            else:
-                self._state = "建立隧道中"
-                proc, host, port = await start_tunnel(cfg.tunnel_timeout)
+        from pymobiledevice3.remote.userspace_tunnel import UserspaceRsdTunnel
+        from pymobiledevice3.remote.remote_service_discovery import RemoteServiceDiscoveryService
+        from pymobiledevice3.services.dvt.instruments.dvt_provider import DvtProvider
+        from pymobiledevice3.services.dvt.instruments.location_simulation import LocationSimulation
+        async with AsyncExitStack() as stack:
             self._state = "连接设备中"
-            sim = LocationSimulator(host, port)
-            await sim.connect()
-            self._state = "运行中"
-            await sim.run_forever(route, cfg.speed, cfg.speed_variation, cfg.dt,
-                                  cfg.route_deviation, cfg.route_segments)
+            async with asyncio.timeout(cfg.tunnel_timeout):
+                if values.get("manual") and action != "recover":
+                    connection = RemoteServiceDiscoveryService((values["host"].strip(), int(values["port"])))
+                else:
+                    from pymobiledevice3.usbmux import list_devices
+                    devices = [d for d in await list_devices() if d.connection_type == "USB"]
+                    if len(devices) != 1:
+                        raise RuntimeError("请连接一台 USB 设备")
+                    self._serial = devices[0].serial
+                    connection = UserspaceRsdTunnel(serial=self._serial, autopair=False,
+                                                    remotepairing_fallback=False)
+                rsd = await stack.enter_async_context(connection)
+                dvt = await stack.enter_async_context(DvtProvider(rsd))
+                channel = await stack.enter_async_context(LocationSimulation(dvt))
+            identity = hashlib.sha256(rsd.udid.encode()).hexdigest()
+            await self._stream(action, route, cfg, channel, identity)
+
+    async def _stream(self, action, route, cfg, channel, identity):
+        from simulation import LocationSimulator
+        if action == "recover":
+            if not RECOVERY.exists() or RECOVERY.read_text() != identity:
+                raise RuntimeError("请连接上次运行的原设备")
+        else:
+            if RECOVERY.exists():
+                raise RuntimeError("请先恢复上次设备的定位")
+            HOME.mkdir(parents=True, exist_ok=True)
+            with RECOVERY.open("x") as marker:
+                marker.write(identity)
+        try:
+            if action == "run":
+                self._state = "运行中"
+                await LocationSimulator(channel).run_forever(
+                    route, cfg.speed, cfg.speed_variation, cfg.dt, cfg.route_deviation, cfg.route_segments)
         finally:
             self._task = None
-            try:
-                if sim:
-                    await sim.disconnect()
-            finally:
-                await stop_tunnel(proc)
+            self._state = "清除定位中"
+            await asyncio.wait_for(channel.clear(), 5)
+            await asyncio.sleep(0.3)
+            RECOVERY.unlink(missing_ok=True)
+            log.info("已发送清除定位指令，请在手机地图核实")
 
     def stop(self):
         with self._lock:
@@ -204,7 +282,10 @@ class Desktop:
             self._state = "正在停止"
             task, loop = self._task, self._loop
             if task and loop and not loop.is_closed():
-                loop.call_soon_threadsafe(task.cancel)
+                def cancel_if_active():
+                    if self._task is task:
+                        task.cancel()
+                loop.call_soon_threadsafe(cancel_if_active)
 
     def _close(self):
         worker = self._worker
@@ -223,6 +304,7 @@ def main():
     if sys.stdout is None:
         sys.stdout = sys.stderr
     logging.basicConfig(handlers=[messages], level=logging.INFO)
+    logging.getLogger("pymobiledevice3.restore.tss").setLevel(logging.WARNING)
     api = Desktop()
     with ThreadingHTTPServer(("127.0.0.1", 0), EditorHandler) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()

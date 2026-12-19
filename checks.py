@@ -1,5 +1,7 @@
 """Read-only diagnostics. Never pair, enable developer mode or mount automatically."""
+import asyncio
 import ctypes
+from packaging.version import Version
 import sys
 
 from pymobiledevice3.lockdown import create_using_usbmux
@@ -8,17 +10,21 @@ from pymobiledevice3.usbmux import list_devices
 
 
 def inspect_device():
+    return asyncio.run(asyncio.wait_for(_inspect(), 15))
+
+
+async def _inspect():
     rows = {}
 
     def record(key, ok, detail):
         rows[key] = dict(ok=ok, detail=detail)
 
     admin = bool(ctypes.windll.shell32.IsUserAnAdmin()) if sys.platform == "win32" else None
-    record("管理员权限", admin, "已获得" if admin else "自动隧道可能需要以管理员身份启动")
+    record("管理员权限", True if admin else None, "已获得" if admin else "USB 用户态连接无需管理员")
     for key in ("USB 通信", "设备数量", "配对与信任", "系统版本", "开发者模式", "开发者镜像"):
         record(key, None, "未检测")
     try:
-        devices = [d for d in list_devices() if d.connection_type == "USB"]
+        devices = [d for d in await list_devices() if d.connection_type == "USB"]
         record("USB 通信", True, "Apple 设备服务可用")
     except Exception as exc:
         record("USB 通信", False, f"请检查 Apple 设备驱动及服务 · {type(exc).__name__}")
@@ -27,27 +33,27 @@ def inspect_device():
     if len(devices) != 1:
         return rows
     try:
-        with create_using_usbmux(serial=devices[0].serial, connection_type="USB",
+        async with await create_using_usbmux(serial=devices[0].serial, connection_type="USB",
                                  autopair=False) as device:
             version = device.product_version
             if version:
-                record("系统版本", int(version.split(".")[0]) >= 17,
-                       f"iOS {version} · 推荐 18 及以上")
+                record("系统版本", Version("17.4") <= Version(version) < Version("27"),
+                       f"iOS {version} · USB 版支持 17.4 至 26.x")
             record("配对与信任", device.paired, "已配对" if device.paired else "请解锁并信任电脑后重试")
             if not device.paired:
                 return rows
             try:
-                enabled = device.developer_mode_status
+                enabled = await device.get_value(domain="com.apple.security.mac.amfi", key="DeveloperModeStatus")
             except Exception:
                 enabled = None
             try:
-                with MobileImageMounterService(device) as service:
+                async with MobileImageMounterService(device) as service:
                     if enabled is None:
                         try:
-                            enabled = service.query_developer_mode_status()
+                            enabled = await service.query_developer_mode_status()
                         except Exception:
                             pass
-                    mounted = service.is_image_mounted("Personalized")
+                    mounted = await service.is_image_mounted("Personalized")
                     record("开发者镜像", mounted, "已挂载" if mounted else "未挂载，请点击挂载镜像")
             except Exception as exc:
                 record("开发者镜像", None, f"读取失败 · {type(exc).__name__}")

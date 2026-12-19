@@ -19,7 +19,7 @@ for (const [key,[title,def]] of Object.entries(fields)) {
 }
 function showSettings() {
   document.body.classList.toggle("dark",values.dark);
-  el("params").textContent = (values.manual ? "手动隧道" : "自动隧道") + " · " +
+  el("params").textContent = (values.manual ? "手动隧道" : "USB 用户态隧道") + " · " +
     values.speed + " m/s · 每 " + values.dt + " 秒更新";
   for (const key in fields) el(key)[el(key).type==="checkbox"?"checked":"value"] = values[key];
 }
@@ -43,7 +43,10 @@ function bind(id, fn) {
 async function setup() {
   const api = window.pywebview.api;
   const checks = el("checks");
+  let checking = false, busy = false;
   async function inspect() {
+    if (checking) return;
+    checking = true;
     el("report").textContent = "正在检查…";
     el("again").disabled = true;
     try {
@@ -54,14 +57,21 @@ async function setup() {
         line.textContent = (row.ok===null?"— ":row.ok?"✓ ":"✕ ") + key + "　" + row.detail;
         el("report").append(line);
       }
-      el("device").textContent = result["设备数量"].ok ? "USB 已连接" : "未就绪";
+      el("driver").hidden = result["USB 通信"].ok === true;
+      el("device").textContent = !result["USB 通信"].ok ? "驱动或服务异常" :
+        !result["设备数量"].ok ? "请连接一台设备" : !result["配对与信任"].ok ? "待信任" :
+        !result["开发者模式"].ok ? "请检查开发者模式" :
+        result["开发者镜像"].ok ? "USB 已就绪" : "请检查镜像";
       return result;
     } catch(e) {
-      el("report").textContent = e.message;
-    } finally { el("again").disabled = false; }
+      el("device").textContent = "检测未完成";
+      el("report").textContent = e.message || "检测超时，请解锁手机后重试";
+    } finally { checking = false; el("again").disabled = false; }
   }
   bind("detect",()=>{checks.showModal(); return inspect();});
   bind("again",inspect);
+  bind("driver",()=>api.install_driver());
+  bind("recover",()=>api.start("recover",values,[]));
   bind("logs",()=>el("history").showModal());
   bind("prefs",()=>{showSettings();el("settings").showModal();});
   bind("cancel",()=>el("settings").close());
@@ -95,7 +105,7 @@ async function setup() {
     if(el("save").disabled) throw Error("请先绘制或导入有效路线");
     if(!values.manual) {
       const rows = await inspect();
-      if(!rows || Object.entries(rows).some(([k,r])=>k!=="管理员权限" && r.ok===false)) {
+      if(!rows || Object.entries(rows).some(([k,r])=>k!=="管理员权限" && r.ok!==true)) {
         checks.showModal();
         return;
       }
@@ -107,7 +117,23 @@ async function setup() {
   async function update() {
     try {
       const state = await api.status();
+      const finished = busy && !state.busy;
+      busy = state.busy;
       el("state").textContent = state.state;
+      el("recovery").hidden = busy || !state.recovery;
+      el("transfer").hidden = !state.progress;
+      if(state.progress) {
+        const {phase,done,total} = state.progress;
+        el("phase").textContent = phase;
+        if(total) {
+          el("bar").max = total;
+          el("bar").value = done;
+        } else el("bar").removeAttribute("value");
+        const mb = n => (n/1048576).toFixed(2);
+        el("bytes").textContent = total ? "下载 "+Math.floor(done*100/total)+"% · "+mb(done)+" / "+mb(total)+" MiB" : "";
+      }
+      el("stop").textContent = busy && state.action==="mount" ? "取消挂载" : "停止并恢复";
+      if(finished) inspect();
       el("lines").textContent = state.lines.join("\n");
       el("last").textContent = state.lines.at(-1) || "";
       el("stop").disabled = !state.busy;
@@ -120,7 +146,14 @@ async function setup() {
   try {Object.assign(values,await api.preferences());}
   catch(e) {el("notice").textContent=e.message;}
   showSettings();
-  await inspect();
+  const first = await inspect();
+  if(first && first["USB 通信"].ok===false && !checks.open) checks.showModal();
+  async function monitor() {
+    try {
+      if(!checking && await api.usb_changed()) await inspect();
+    } finally { setTimeout(monitor,2500); }
+  }
+  monitor();
 }
 if(window.pywebview?.api) setup();
 else window.addEventListener("pywebviewready",setup,{once:true});

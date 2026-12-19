@@ -54,18 +54,24 @@
   #tools { margin-bottom:12px }
   #search { display:flex; gap:6px; flex-wrap:wrap }
   #place { flex:1; min-width:100px }
+  #transfer { padding:12px; background:#e1effd; color:#143960; border-radius:10px }
+  progress { width:100%; accent-color:#1766ca; display:block; margin:8px 0 }
+  #report p { margin:8px 0 }
+  #recovery { border-left:4px solid #de9237; padding:10px; margin-bottom:10px }
 </style>
 <header><strong>RealRun</strong>
 <button id="prefs">参数设置</button><button id="logs">运行日志</button>
 <span id="device">设备待检测</span><button id="detect">连接检查</button>
 <button id="mount">挂载镜像</button><span id="state">就绪</span></header>
+<div id="recovery" hidden>上次未确认清除模拟定位。请连接原设备，恢复后核对手机地图。
+<button id="recover">恢复原设备定位</button></div>
 <nav id="tools">
 <button id="online">在线地图</button><button id="offline">离线绘制</button>
 <button id="example">示例路线</button><button id="open">导入路线</button>
 <button id="yaml">导入配置</button>
 </nav>
 <dialog id="checks"><h2>连接检查</h2><div id="report"></div>
-<button id="again">重新检查</button> <button onclick="this.parentElement.close()">返回</button></dialog>
+<button id="driver" hidden>获取 Apple 设备</button> <button id="again">重新检查</button> <button onclick="this.parentElement.close()">返回</button></dialog>
 <dialog id="settings"><h2>参数设置</h2><div id="options"></div>
 <p>手动模式使用已有隧道，请填写 RSD 地址和端口。</p>
 <div class="row"><button id="apply">保存设置</button><button id="cancel">取消</button></div><p id="settingError"></p></dialog>
@@ -108,6 +114,7 @@
     <p id="summary"></p>
     <p id="params"></p>
     <div class="row"><button id="go">开始运行</button><button id="stop" disabled>停止并恢复</button></div>
+    <div id="transfer" hidden role="status"><span id="phase"></span><progress id="bar"></progress><span id="bytes"></span></div>
     <p id="notice" role="status"></p><small id="last"></small>
   </section>
 </main>

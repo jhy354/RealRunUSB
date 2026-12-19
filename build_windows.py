@@ -1,0 +1,81 @@
+"""Build the portable x64 application from source and a verified Python runtime."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+from urllib.request import urlopen
+from zipfile import ZIP_DEFLATED, ZipFile
+
+ROOT = Path(__file__).resolve().parent
+RUNTIME_SHA256 = "268415f66b8a74d9d09e2d427ac4b9f11457464327c4a1a7e0a19fa7915f910e"
+PREFIX = "RealRunUSB-Beta2/runtime/"
+IMAGES = ("icon", "checks", "editor", "search", "settings", "startup")
+CDN = "https://raw.githubusercontent.com/jhy354/READMEIMAGE/4e87c5ca7d7e6bdbc1731302823b97932e6acd10/RealRunUSB/"
+APP = (
+    "main.py", "checks.py", "config.py", "config.yaml", "desktop.js", "geo_utils.py",
+    "image_mount.py", "apple-root.pem", "route.py", "route_editor.html", "route_editor.py",
+    "simulation.py", "requirements.txt", "RealRunUSB.ico", "docs/ROUTES.md",
+    "leaflet/leaflet.css", "leaflet/leaflet.js", "leaflet/LICENSE", "routes/catalog.json",
+)
+
+
+def digest(path):
+    with path.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def build(runtime, output, images):
+    if digest(runtime) != RUNTIME_SHA256:
+        raise ValueError("Unexpected runtime archive. Use the original v2.0.0-beta.2 ZIP.")
+    compiler = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+    output.mkdir(parents=True, exist_ok=True)
+    target = output / "RealRunUSB-Windows-x64-v2.0.0.zip"
+    with tempfile.TemporaryDirectory(dir=output) as temp:
+        exe = Path(temp) / "RealRun.exe"
+        subprocess.run([
+            str(compiler), "/nologo", "/target:winexe", "/platform:x64", "/optimize+",
+            "/codepage:65001", "/reference:System.Windows.Forms.dll",
+            "/win32icon:RealRunUSB.ico", f"/out:{exe}", "RealRun.cs",
+        ], cwd=ROOT, check=True)
+        archive = Path(temp) / target.name
+        with ZipFile(runtime) as previous, ZipFile(archive, "w", ZIP_DEFLATED) as package:
+            for member in previous.infolist():
+                if member.filename.startswith(PREFIX) and not member.is_dir():
+                    relative = member.filename[len(PREFIX):]
+                    package.writestr("RealRunUSB/runtime/" + relative, previous.read(member))
+            package.write(exe, "RealRunUSB/RealRun.exe")
+            catalog = json.loads((ROOT / "routes/catalog.json").read_text(encoding="utf8"))
+            for name in catalog:
+                if Path(name).name != name or not name.endswith(".txt"):
+                    raise ValueError(name)
+            for name in [*APP, *("routes/" + name for name in catalog)]:
+                package.write(ROOT / name, "RealRunUSB/app/" + name)
+            readme = (ROOT / "README.md").read_text(encoding="utf8").replace(CDN, "docs/images/")
+            package.writestr("RealRunUSB/app/README.md", readme)
+            for stem in IMAGES:
+                name = stem + ".png"
+                if images:
+                    data = (images / name).read_bytes()
+                else:
+                    with urlopen(CDN + name, timeout=30) as response:
+                        data = response.read()
+                if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+                    raise ValueError(name)
+                package.writestr("RealRunUSB/app/docs/images/" + name, data)
+        with ZipFile(archive) as check:
+            if check.testzip() or "RealRunUSB/runtime/pythonw.exe" not in check.namelist():
+                raise ValueError("Invalid portable archive")
+        archive.replace(target)
+    print(target, digest(target))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("runtime", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--images", type=Path)
+    args = parser.parse_args()
+    build(args.runtime, args.output.resolve(), args.images)

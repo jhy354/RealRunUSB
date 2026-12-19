@@ -169,3 +169,6 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+# Local copies of the READMEIMAGE screenshots used by build_windows.py
+/docs/images/*.png

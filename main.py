@@ -21,6 +21,7 @@ from route_editor import EditorHandler
 from contextlib import AsyncExitStack
 
 ROOT = Path(__file__).resolve().parent
+ROUTES = ROOT / "routes"
 HOME = Path(os.getenv("LOCALAPPDATA") or Path.home()) / "RealRun"
 RECOVERY = HOME / "pending-clear"
 PREFS = HOME / "settings.json"
@@ -31,8 +32,8 @@ window = None
 class Messages(logging.Handler):
     def __init__(self):
         super().__init__()
-        self.lines = deque(maxlen=300)
-        self.setFormatter(logging.Formatter("%(asctime)s  %(message)s", "%H:%M:%S"))
+        self.lines = deque(maxlen=800)
+        self.setFormatter(logging.Formatter("%(asctime)s  %(levelname)-7s  %(name)s  %(message)s", "%H:%M:%S"))
 
     def emit(self, record):
         self.lines.append(self.format(record))
@@ -56,17 +57,16 @@ def settings(values):
     cfg.route_segments = int(cfg.route_segments)
     if cfg.speed_variation >= 1000 / cfg.speed:
         raise ValueError("配速浮动必须小于每公里用时")
-    cfg.debug = bool(values.get("debug"))
+    if values.get("manual"):
+        port = str(values.get("port", "")).strip()
+        if not values.get("host", "").strip() or not port.isdecimal() or len(port) > 5 or not 1 <= int(port) <= 65535:
+            raise ValueError("请填写 RSD 地址和有效端口（1–65535）")
     return cfg
 
 
-def choose(save=False, yaml=False):
-    result = window.create_file_dialog(
-        webview.FileDialog.SAVE if save else webview.FileDialog.OPEN,
-        save_filename="route.txt" if save else "",
-        file_types=("YAML (*.yaml;*.yml)",) if yaml else ("Route (*.txt)",))
-    if result:
-        return Path(result if isinstance(result, str) else result[0])
+def route_directory():
+    ROUTES.mkdir(exist_ok=True)
+    return ROUTES
 
 
 class Desktop:
@@ -77,6 +77,8 @@ class Desktop:
         self._state = "就绪"
         self._progress = None
         self._action = ""
+        self._failure = None
+        self._attempt = 0
         self._heartbeat = time.monotonic()
         self._usb = None
         self._serial = None
@@ -86,7 +88,12 @@ class Desktop:
             return
         if not total and self._progress and self._progress["total"]:
             done = total = self._progress["total"]
+        if not self._progress or phase != self._progress["phase"]:
+            log.info("镜像 · %s", phase)
         self._progress = dict(phase=phase, done=done, total=total)
+
+    def quit(self):
+        window.destroy()
 
     def install_driver(self):
         webbrowser.open("https://apps.microsoft.com/detail/9np83lwlpz9k")
@@ -122,7 +129,7 @@ class Desktop:
         self._heartbeat = time.monotonic()
         with self._lock:
             busy = self._worker is not None
-            return dict(busy=busy, state=self._state, lines=list(messages.lines.copy()),
+            return dict(busy=busy, state=self._state, failure=self._failure, lines=list(messages.lines.copy()),
                         recovery=RECOVERY.exists(), progress=self._progress, action=self._action)
 
     def preferences(self):
@@ -132,35 +139,67 @@ class Desktop:
 
     def save_preferences(self, values):
         cfg = asdict(settings(values))
-        cfg.update({k: values[k] for k in ("manual", "host", "port", "dark")})
+        cfg.pop("debug", None)
+        cfg.update({k: values[k] for k in ("manual", "host", "port")})
         HOME.mkdir(parents=True, exist_ok=True)
         PREFS.write_text(json.dumps(cfg), encoding="utf8")
 
-    def import_config(self):
-        path = choose(yaml=True)
-        if path:
-            cfg = load_config(str(path))
-            settings(asdict(cfg))
-            route = path.parent / cfg.route_file
-            return dict(config=asdict(cfg), points=load_route(route))
+        log.info("已更新参数 · %.2f m/s · 间隔 %.2f s · %s", cfg["speed"], cfg["dt"],
+                 "手动隧道" if values["manual"] else "USB 隧道")
 
-    def open_route(self, example=False):
-        path = ROOT / "route.txt" if example else choose()
-        if path:
-            return load_route(path)
+    def list_routes(self):
+        return sorted((p.name for p in route_directory().iterdir()
+                       if p.suffix.lower() == ".txt" and p.is_file() and not p.is_symlink()),
+                      key=str.casefold)
+
+    def route_sources(self):
+        try:
+            catalog = json.loads((ROUTES / "catalog.json").read_text(encoding="utf8"))
+            return catalog if isinstance(catalog, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def show_routes(self):
+        os.startfile(str(route_directory()))
+
+    def open_route(self, name):
+        if name not in self.list_routes():
+            raise ValueError("路线不存在，请刷新列表")
+        try:
+            route = load_route(route_directory() / name)
+            if len(route) < 2:
+                raise ValueError("路线点不足")
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            log.exception("读取路线失败 · %s", name)
+            raise ValueError(f"无法读取 {name}，请检查路线格式") from exc
+        log.info("已载入 %s · %d 个路线点", name, len(route))
+        return route
 
     def save_route(self, points):
         convert_points(points)
-        path = choose(save=True)
-        if path:
-            path = path.with_suffix(".txt")
+        result = window.create_file_dialog(webview.FileDialog.SAVE,
+                    directory=str(route_directory()), save_filename="新路线.txt",
+                    file_types=("Route (*.txt)",))
+        if result:
+            path = Path(result if isinstance(result, str) else result[0])
+            if path.suffix.lower() != ".txt":
+                raise ValueError("请使用 .txt 扩展名")
             path.write_text(",\n".join(map(json.dumps, points)), encoding="utf8")
             log.info("已保存 %s", path.name)
-            return True
+            return path.name if path.parent == ROUTES else True
 
     def detect(self):
         from checks import inspect_device
-        return inspect_device()
+        log.info("开始检查设备和开发环境")
+        try:
+            rows = inspect_device()
+        except Exception:
+            log.exception("连接检查未完成")
+            raise
+        for name, row in rows.items():
+            level = logging.WARNING if row["ok"] is False else logging.DEBUG
+            log.log(level, "%s · %s", name, row["detail"])
+        return rows
 
     def start(self, action, values, points):
         cfg = settings(values) if action == "run" else Config()
@@ -172,12 +211,10 @@ class Desktop:
             distance = sum(haversine_distance(a["lng"], a["lat"], b["lng"], b["lat"])
                            for a, b in zip(route, route[1:] + route[:1]))
             if not distance:
-                raise ValueError("请先绘制或导入路线")
+                raise ValueError("请先绘制或选择路线")
             if distance * (1/cfg.speed + cfg.speed_variation/1000) / cfg.dt > 500000:
                 raise ValueError("单圈采样点过多，请检查路线、速度和间隔")
-            if values.get("manual") and (not values["host"].strip() or
-                                         not 1 <= int(values["port"]) <= 65535):
-                raise ValueError("请检查手动隧道地址和端口")
+            log.info("路线 · %d 点 · %.0f m · %.2f m/s · 间隔 %.2f s", len(route), distance, cfg.speed, cfg.dt)
         with self._lock:
             if self._worker:
                 raise RuntimeError("请先停止当前任务")
@@ -185,7 +222,9 @@ class Desktop:
             self._progress = self._serial = None
             self._cancel.clear()
             self._state = "准备中"
-            logging.getLogger().setLevel(logging.DEBUG if cfg.debug else logging.INFO)
+            self._attempt += 1
+            self._failure = None
+            log.info("开始任务 · %s", action)
             self._worker = threading.Thread(target=self._run, args=(action, cfg, values, route))
             self._heartbeat = time.monotonic()
             self._worker.start()
@@ -204,8 +243,10 @@ class Desktop:
                 detail = "设备已锁定，请解锁并保持亮屏后重试"
             if isinstance(exc, TimeoutError):
                 detail = "操作超时，请检查连接并重试"
-            log.error("%s", detail, exc_info=args[1].debug)
+            self._failure = dict(id=self._attempt, detail=detail)
+            log.exception("%s · %s", args[0], detail)
         finally:
+            log.info("任务结束 · %s · %s", args[0], self._state)
             with self._lock:
                 self._worker = self._loop = self._task = None
                 self._progress = self._serial = None
@@ -244,9 +285,12 @@ class Desktop:
                     self._serial = devices[0].serial
                     connection = UserspaceRsdTunnel(serial=self._serial, autopair=False,
                                                     remotepairing_fallback=False)
+                log.debug("建立 %s 连接 · 超时 %g s", "手动 RSD" if values.get("manual") and action == "run" else "USB", cfg.tunnel_timeout)
                 rsd = await stack.enter_async_context(connection)
+                log.debug("隧道已连接，正在初始化开发者服务")
                 dvt = await stack.enter_async_context(DvtProvider(rsd))
                 channel = await stack.enter_async_context(LocationSimulation(dvt))
+            log.info("定位服务已连接")
             identity = hashlib.sha256(rsd.udid.encode()).hexdigest()
             await self._stream(action, route, cfg, channel, identity)
 
@@ -305,14 +349,16 @@ def main():
         sys.stdout = sys.stderr
     logging.basicConfig(handlers=[messages], level=logging.INFO)
     logging.getLogger("pymobiledevice3.restore.tss").setLevel(logging.WARNING)
+    log.setLevel(logging.DEBUG)
+    log.info("RealRun USB 已启动")
     api = Desktop()
     with ThreadingHTTPServer(("127.0.0.1", 0), EditorHandler) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        window = webview.create_window("RealRun", f"http://127.0.0.1:{server.server_port}/",
+        window = webview.create_window("RealRunUSB", f"http://127.0.0.1:{server.server_port}/",
                                        js_api=api, width=1240, height=860, min_size=(960, 690))
         window.events.closing += api._close
         try:
-            webview.start()
+            webview.start(icon=str(ROOT / "RealRunUSB.ico"))
         finally:
             api._close()
             server.shutdown()

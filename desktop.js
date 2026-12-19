@@ -3,8 +3,7 @@ const fields = {
   speed:["目标速度 · 米/秒",3.3], dt:["更新间隔 · 秒",0.2],
   speed_variation:["配速浮动 · 秒/公里",15], route_deviation:["路线偏移 · 度",0.000025],
   route_segments:["偏移分段数",5], tunnel_timeout:["隧道超时 · 秒",30],
-  host:["RSD 地址",""], port:["RSD 端口",""],
-  manual:["手动隧道",false], debug:["调试日志",false], dark:["深色界面",false]
+  manual:["手动隧道",false], host:["RSD 地址",""], port:["RSD 端口",""]
 };
 const values = {};
 for (const [key,[title,def]] of Object.entries(fields)) {
@@ -13,18 +12,38 @@ for (const [key,[title,def]] of Object.entries(fields)) {
   input.id = key;
   input.type = typeof def === "boolean" ? "checkbox" : typeof def === "number" ? "number" : "text";
   input.step = "any";
-  label.append(input);
+  if (key === "manual") {
+    label.id = "manualField";
+    label.prepend(input, " ");
+  } else label.append(input);
   el("options").append(label);
   values[key] = def;
 }
-function showSettings() {
-  document.body.classList.toggle("dark",values.dark);
-  el("params").textContent = (values.manual ? "手动隧道" : "USB 用户态隧道") + " · " +
-    values.speed + " m/s · 每 " + values.dt + " 秒更新";
-  for (const key in fields) el(key)[el(key).type==="checkbox"?"checked":"value"] = values[key];
+function syncTunnel() {
+  el("host").disabled = el("port").disabled = !el("manual").checked;
 }
+el("manual").onchange = syncTunnel;
+function showSettings() {
+  el("connection").textContent = values.manual ? "手动 RSD" : "USB";
+  el("velocity").textContent = values.speed + " m/s";
+  el("interval").textContent = values.dt + " s";
+  for (const key in fields) el(key)[el(key).type==="checkbox"?"checked":"value"] = values[key];
+  syncTunnel();
+}
+showSettings();
 function data() {
   return points.map(p => online ? {...p,crs:"WGS84"} : p);
+}
+function checkIcon(ok) {
+  const icon = document.createElementNS("http://www.w3.org/2000/svg","svg");
+  icon.setAttribute("viewBox","0 0 24 24");
+  icon.setAttribute("role","img");
+  icon.setAttribute("aria-label",ok===null ? "未确认" : ok ? "通过" : "未通过");
+  icon.classList.add(ok===null ? "unknown" : ok ? "pass" : "fail");
+  const path = ok===null ? "M8 12h8" : ok ? "M7 12l3.3 3.3L17 8.7" : "M9 9l6 6m0-6l-6 6";
+  icon.innerHTML = '<circle cx="12" cy="12" r="11" fill="currentColor" opacity=".14"/>' +
+    '<path d="'+path+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+  return icon;
 }
 function display(route) {
   if (!route?.length) return;
@@ -33,16 +52,35 @@ function display(route) {
   render();
   el("fit").click();
 }
+function showFailure(title, error) {
+  el("failureTitle").textContent = title;
+  el("failureDetail").textContent = error?.message || String(error);
+  el("failure").returnValue = "";
+  if (!el("failure").open) el("failure").showModal();
+}
+el("failure").onclose = () => {
+  if (el("failure").returnValue === "logs") {
+    showPage("logs");
+    el("lines").scrollTop = el("lines").scrollHeight;
+  }
+};
 function bind(id, fn) {
   el(id).onclick = async () => {
     el("notice").textContent = "";
     try { await fn(); }
-    catch(e) { el("notice").textContent = e.message || String(e); }
+    catch(e) { showFailure("操作失败",e); }
   };
 }
 async function setup() {
   const api = window.pywebview.api;
-  const checks = el("checks");
+  const terms = el("disclaimer");
+  terms.oncancel = event => event.preventDefault();
+  el("quit").onclick = () => api.quit();
+  await new Promise(resolve => {
+    terms.onclose = resolve;
+    terms.showModal();
+  });
+  el("options").oninput = () => { el("settingError").textContent = ""; };
   let checking = false, busy = false;
   async function inspect() {
     if (checking) return;
@@ -54,27 +92,32 @@ async function setup() {
       el("report").replaceChildren();
       for (const [key,row] of Object.entries(result)) {
         const line = document.createElement("p");
-        line.textContent = (row.ok===null?"— ":row.ok?"✓ ":"✕ ") + key + "　" + row.detail;
+        const name = document.createElement("strong");
+        name.textContent = key;
+        const detail = document.createElement("span");
+        detail.textContent = row.detail;
+        line.append(checkIcon(row.ok),name,detail);
         el("report").append(line);
       }
       el("driver").hidden = result["USB 通信"].ok === true;
       el("device").textContent = !result["USB 通信"].ok ? "驱动或服务异常" :
         !result["设备数量"].ok ? "请连接一台设备" : !result["配对与信任"].ok ? "待信任" :
+        result["系统版本"]?.ok === false ? "系统版本不支持" :
         !result["开发者模式"].ok ? "请检查开发者模式" :
         result["开发者镜像"].ok ? "USB 已就绪" : "请检查镜像";
+      el("device").classList.toggle("ready",el("device").textContent === "USB 已就绪");
       return result;
     } catch(e) {
+      el("device").classList.remove("ready");
       el("device").textContent = "检测未完成";
       el("report").textContent = e.message || "检测超时，请解锁手机后重试";
-    } finally { checking = false; el("again").disabled = false; }
+    } finally { el("device").title = el("device").textContent; checking = false; el("again").disabled = false; }
   }
-  bind("detect",()=>{checks.showModal(); return inspect();});
+  bind("detect",()=>{showPage("detect"); return inspect();});
   bind("again",inspect);
   bind("driver",()=>api.install_driver());
   bind("recover",()=>api.start("recover",values,[]));
-  bind("logs",()=>el("history").showModal());
-  bind("prefs",()=>{showSettings();el("settings").showModal();});
-  bind("cancel",()=>el("settings").close());
+  bind("cancel",()=>{showSettings(); el("settingError").textContent = "";});
   bind("apply",async()=>{
     const next = {};
     for (const key in fields) {
@@ -85,28 +128,130 @@ async function setup() {
       await api.save_preferences(next);
       Object.assign(values,next);
       showSettings();
-      el("settings").close();
+      el("settingError").textContent = "设置已保存";
     } catch(e) {el("settingError").textContent = e.message;}
   });
-  bind("open",async()=>display(await api.open_route(false)));
-  bind("example",async()=>display(await api.open_route(true)));
-  bind("yaml",async()=>{
-    const result = await api.import_config();
-    if (result) {
-      Object.assign(values,result.config);
-      showSettings();
-      display(result.points);
+  const list = el("routeList"), search = el("routeSearch");
+  let loadedText = "", loadedName = "", names = [], matches = [], active = -1;
+  const sources = api.route_sources ? await api.route_sources() : {};
+  const label = name => name.slice(0,-4);
+  function closeList() {
+    list.hidden = true;
+    search.setAttribute("aria-expanded","false");
+    search.removeAttribute("aria-activedescendant");
+    search.value = label(loadedName);
+  }
+  function highlight(index) {
+    if (!matches.length) return;
+    list.children[active]?.setAttribute("aria-selected","false");
+    active = (index + matches.length) % matches.length;
+    const option = list.children[active];
+    option.setAttribute("aria-selected","true");
+    search.setAttribute("aria-activedescendant",option.id);
+    option.scrollIntoView({block:"nearest"});
+  }
+  function filterRoutes(query) {
+    const normalize = text => text.normalize("NFKC").toLowerCase();
+    const terms = normalize(query).trim().split(/\s+/);
+    matches = names.filter(name=>terms.every(term=>normalize(label(name)).includes(term)));
+    list.replaceChildren();
+    active = -1;
+    matches.forEach((name,index)=>{
+      const item = document.createElement("div");
+      item.id = "routeOption" + index;
+      item.setAttribute("role","option");
+      item.textContent = label(name);
+      if (sources[name]) {
+        const badge = document.createElement("span");
+        badge.textContent = sources[name];
+        item.append(badge);
+      }
+      item.onclick = () => selectRoute(name);
+      list.append(item);
+    });
+    if (!matches.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = names.length ? "未找到匹配路线" : "路线目录为空";
+      list.append(empty);
     }
+    list.hidden = false;
+    list.scrollTop = 0;
+    search.setAttribute("aria-expanded","true");
+    search.removeAttribute("aria-activedescendant");
+    if (query.trim()) highlight(0);
+  }
+  list.onmousedown = e => e.preventDefault();
+  search.onfocus = () => { search.value = ""; filterRoutes(""); };
+  search.onclick = () => { if (list.hidden) { search.select(); filterRoutes(""); } };
+  search.oninput = () => filterRoutes(search.value);
+  search.onblur = closeList;
+  search.onkeydown = e => {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === "Escape") { e.preventDefault(); search.blur(); }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (list.hidden) filterRoutes("");
+      highlight(e.key === "ArrowDown" ? active+1 : active < 0 ? matches.length-1 : active-1);
+    }
+    if (e.key === "Enter" && !list.hidden && matches.length) {
+      e.preventDefault();
+      selectRoute(matches[Math.max(0,active)]);
+    }
+  };
+  async function refreshRoutes() {
+    names = await api.list_routes();
+    if (!names.includes(loadedName)) loadedName = "";
+    if (list.hidden) closeList();
+    else filterRoutes(search.value);
+  }
+  bind("refresh",refreshRoutes);
+  bind("routeFolder",()=>api.show_routes());
+  refreshRoutes().catch(e=>showFailure("读取路线目录失败",e));
+  async function selectRoute(name) {
+    search.blur();
+    search.disabled = true;
+    el("notice").textContent = "";
+    try {
+      const route = await api.open_route(name);
+      const draft = online ? field.value : drafts.online;
+      if (draft.trim() && draft !== loadedText && !confirm("当前地图有未保存的修改，确定切换路线？")) {
+        return;
+      }
+      display(route);
+      loadedName = name;
+      loadedText = field.value;
+    } catch(e) {
+      showFailure("载入路线失败",e);
+    } finally { search.disabled = false; closeList(); }
+  }
+  bind("save",async()=>{
+    const snapshot = field.value, wasMap = online;
+    const saved = await api.save_route(data());
+    if (!saved) return;
+    if (wasMap) {
+      loadedText = snapshot;
+      loadedName = typeof saved === "string" ? saved : "";
+    }
+    el("notice").textContent = "已保存路线";
+    await refreshRoutes();
   });
-  bind("save",async()=>{if(await api.save_route(data())) el("notice").textContent="已保存路线";});
-  bind("clear",()=>{ if(confirm("清空当前路线？")) {field.value="";render();} });
+  bind("clear",()=>{
+    if (!confirm("清空当前路线？")) return;
+    if (online) {
+      search.value = "";
+      loadedName = loadedText = "";
+    }
+    field.value = "";
+    render();
+  });
   bind("mount",()=>api.start("mount",values,[]));
   bind("go",async()=>{
-    if(el("save").disabled) throw Error("请先绘制或导入有效路线");
+    if(el("save").disabled) throw Error("请先绘制或选择有效路线");
     if(!values.manual) {
       const rows = await inspect();
       if(!rows || Object.entries(rows).some(([k,r])=>k!=="管理员权限" && r.ok!==true)) {
-        checks.showModal();
+        showPage("detect");
         return;
       }
     }
@@ -114,12 +259,19 @@ async function setup() {
     await api.start("run",values,data());
   });
   bind("stop",()=>api.stop());
+  let failureId;
   async function update() {
     try {
       const state = await api.status();
       const finished = busy && !state.busy;
       busy = state.busy;
-      el("state").textContent = state.state;
+      el("state").hidden = !busy;
+      el("state").textContent = busy ? state.state : "";
+      if (!busy && state.failure && state.failure.id !== failureId) {
+        failureId = state.failure.id;
+        const task = {mount:"挂载镜像",run:"运行",recover:"恢复定位"}[state.action];
+        showFailure((task || "操作") + "失败",state.failure.detail);
+      }
       el("recovery").hidden = busy || !state.recovery;
       el("transfer").hidden = !state.progress;
       if(state.progress) {
@@ -134,10 +286,16 @@ async function setup() {
       }
       el("stop").textContent = busy && state.action==="mount" ? "取消挂载" : "停止并恢复";
       if(finished) inspect();
-      el("lines").textContent = state.lines.join("\n");
-      el("last").textContent = state.lines.at(-1) || "";
-      el("stop").disabled = !state.busy;
-      for(const id of ["go","mount","prefs","open","yaml","example","online","offline","clear","undo","points","web","local"]) {
+      const lines = el("lines"), text = state.lines.join("\n");
+      if (lines.textContent !== text) {
+        const follow = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 32;
+        lines.textContent = text;
+        if (follow) lines.scrollTop = lines.scrollHeight;
+      }
+      el("stop").disabled = el("stop").hidden = !state.busy;
+      el("tools").hidden = busy || el("editor").hidden;
+      el("settings").inert = busy;
+      for(const id of ["go","mount","online","offline","clear","undo","points","web","local"]) {
         el(id).inert = state.busy;
       }
     } finally {setTimeout(update,600);}
@@ -145,10 +303,10 @@ async function setup() {
   update();
   setTimeout(enableTiles, 0);
   try {Object.assign(values,await api.preferences());}
-  catch(e) {el("notice").textContent=e.message;}
+  catch(e) {showFailure("载入设置失败",e);}
   showSettings();
   const first = await inspect();
-  if(first && first["USB 通信"].ok===false && !checks.open) checks.showModal();
+  if(first && first["USB 通信"].ok===false && !el("editor").hidden) showPage("detect");
   async function monitor() {
     try {
       if(!checking && await api.usb_changed()) await inspect();

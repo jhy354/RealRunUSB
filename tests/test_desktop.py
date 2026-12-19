@@ -17,6 +17,42 @@ USB = SimpleNamespace(connection_type="USB", serial="example")
 
 
 class Checks(unittest.TestCase):
+    def test_route_catalog(self):
+        api = Desktop()
+        sources = api.route_sources()
+        self.assertTrue(sources)
+        self.assertEqual(len({name.split("-")[0] for name in sources}), 39)
+        self.assertIn("南开大学-八里台校区-操场1.txt", sources)
+        self.assertNotIn("示例路线.txt", api.list_routes())
+        for name in sources:
+            with self.subTest(name=name):
+                self.assertRegex(name, r"^[^-]+-[^-]+-操场[1-9][0-9]*\.txt$")
+                points = main.load_route(main.ROUTES / name)
+                self.assertGreaterEqual(len(points), 8)
+                self.assertEqual(len({(p["lng"],p["lat"]) for p in points}), len(points))
+
+    def test_library_and_tunnel(self):
+        api = Desktop()
+        with tempfile.TemporaryDirectory() as temp, patch.object(main, "ROUTES", Path(temp)/"routes"):
+            self.assertEqual(api.list_routes(), [])
+            path = main.ROUTES / "中文.txt"
+            with patch.object(main, "window") as window:
+                window.create_file_dialog.return_value = str(path)
+                points = [dict(lng=x, lat=39, crs="WGS84") for x in [116, 117]]
+                self.assertEqual(api.save_route(points), path.name)
+                self.assertEqual(window.create_file_dialog.call_args.kwargs["directory"], str(main.ROUTES))
+            self.assertEqual(api.list_routes(), [path.name])
+            self.assertEqual(api.open_route(path.name)[0]["lng"], 116)
+            with self.assertRaises(ValueError):
+                api.open_route("../route.txt")
+            path.write_text("invalid")
+            with self.assertLogs("realrun", "ERROR"), self.assertRaises(ValueError):
+                api.open_route(path.name)
+        values = dict(asdict(Config()), host="", port="abc", manual=False)
+        settings(values)
+        with self.assertRaises(ValueError):
+            settings(dict(values, manual=True))
+
     @patch("checks.list_devices", return_value=[])
     def test_disconnected(self, devices):
         rows = checks.inspect_device()

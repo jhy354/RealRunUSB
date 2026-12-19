@@ -75,21 +75,115 @@ class RouteEditorTests(unittest.TestCase):
             status: async () => ({state:'就绪',busy:false,lines:[]}),
             detect: async () => ({"USB 通信":{ok:true},"设备数量":{ok:false}}),
             usb_changed: async () => false,
+            list_routes: async () => ["南开大学-八里台校区-操场1.txt", "路线二.txt"],
             open_route: async () => [{lng:116,lat:40},{lng:116.002,lat:40}],
-            save_route: async points => {window.saved = points; return true;}
+            save_route: async points => {window.saved = points; return '南开大学-八里台校区-操场1.txt';}
           }};
           window.dispatchEvent(new Event("pywebviewready"));
         }""")
+        self.assertTrue(page.is_visible("#disclaimer"))
+        page.keyboard.press("Escape")
+        self.assertTrue(page.is_visible("#disclaimer"))
+        page.click("#accept")
         page.wait_for_function("document.querySelector('#baseStatus').textContent.includes('暂不可用')")
         for button, dialog in (("prefs", "settings"), ("logs", "history"), ("detect", "checks")):
             page.click("#"+button)
             self.assertTrue(page.is_visible("#"+dialog))
-            page.keyboard.press("Escape")
-        page.click("#open")
+            self.assertFalse(page.is_visible("#editor"))
+            self.assertEqual(page.get_attribute("#"+button, "aria-pressed"), "true")
+            self.assertEqual(page.locator("dialog[open]").count(), 0)
+        page.click("#routes")
+        self.assertTrue(page.is_visible("#editor"))
+        self.assertEqual(page.locator("#report svg").count(), 2)
+        self.assertFalse(page.is_visible("#state"))
+        page.click("#prefs")
+        self.assertTrue(page.is_disabled("#host"))
+        self.assertTrue(page.is_disabled("#port"))
+        page.check("#manual")
+        self.assertTrue(page.is_enabled("#host"))
+        self.assertTrue(page.is_enabled("#port"))
+        page.click("#cancel")
+        self.assertTrue(page.is_disabled("#port"))
+        page.click("#routes")
+        page.fill("#routeSearch", "不存在")
+        self.assertIn("未找到",page.inner_text("#routeList"))
+        page.fill("#routeSearch", "南开 八里台 １")
+        self.assertEqual(page.locator("#routeList [role=option]").count(),1)
+        page.press("#routeSearch", "Escape")
+        self.assertEqual(page.input_value("#points"), "")
+        page.fill("#routeSearch","南开")
+        page.press("#routeSearch","Enter")
+        page.wait_for_function("!el('save').disabled")
         page.click("#save")
         self.assertEqual(page.evaluate("window.saved[0].crs"), "WGS84")
         self.assertEqual(page.evaluate("window.saved.length"), 2)
+        page.fill("#points", "115,39")
+        page.once("dialog", lambda dialog: dialog.dismiss())
+        page.click("#routeSearch")
+        page.get_by_role("option",name="路线二").click()
+        page.wait_for_function("!el('routeSearch').disabled")
+        self.assertEqual(page.input_value("#points"), "115,39")
+        self.assertEqual(page.input_value("#routeSearch"), "南开大学-八里台校区-操场1")
         self.assertFalse(errors)
+
+    def test_failure_modal_once_per_attempt(self):
+        page = self.page
+        self.serve_desktop()
+        page.clock.install()
+        page.evaluate("""() => {
+          window.pywebview = {api:{
+            preferences: async () => ({}), list_routes: async () => [],
+            status: async () => ({state:"操作失败",busy:false,action:"mount",
+              failure:{id:window.attempt || 1,detail:"测试超时"},lines:["错误详情"]}),
+            detect: async () => ({"USB 通信":{ok:true},"设备数量":{ok:false}}),
+            usb_changed: async () => false
+          }};
+          window.dispatchEvent(new Event("pywebviewready"));
+        }""")
+        page.click("#accept")
+        page.wait_for_selector("#failure[open]")
+        self.assertIn("测试超时",page.inner_text("#failure"))
+        self.assertFalse(page.is_visible("#state"))
+        page.clock.fast_forward(9000)
+        self.assertTrue(page.is_visible("#failure"))
+        page.click("#dismiss")
+        page.clock.fast_forward(9000)
+        self.assertFalse(page.is_visible("#failure"))
+        page.evaluate("window.attempt = 2")
+        page.clock.fast_forward(1000)
+        page.click("#failureLogs")
+        page.wait_for_selector("#history")
+        self.assertTrue(page.is_visible("#history"))
+        self.assertIn("错误详情", page.inner_text("#lines"))
+
+    def test_sidebar_and_system_theme(self):
+        page = self.page
+        self.serve_desktop()
+        page.fill("#points", "116,40\n116.002,40")
+        sidebar = page.locator("#sidebar")
+        page.emulate_media(color_scheme="dark")
+        dark = sidebar.evaluate("element => getComputedStyle(element).backgroundColor")
+        page.emulate_media(color_scheme="light")
+        self.assertNotEqual(dark, sidebar.evaluate("element => getComputedStyle(element).backgroundColor"))
+        width = page.locator("#osm").bounding_box()["width"]
+        page.click("#fold")
+        self.assertGreater(page.locator("#osm").bounding_box()["width"], width)
+        page.wait_for_function("map.getSize().x === el('osm').clientWidth")
+        page.click("#offline")
+        self.assertEqual(page.inner_text("#heading"), "路线绘制")
+        self.assertTrue(page.is_visible("#local"))
+        self.assertTrue(page.is_visible("#device"))
+        self.assertEqual(page.evaluate("getComputedStyle(el('device'),'::before').width"), "9px")
+        page.fill("#points", "115,39")
+        page.click("#prefs")
+        page.click("#routes")
+        self.assertEqual(page.input_value("#points"), "115,39")
+        page.click("#online")
+        self.assertEqual(page.input_value("#points"), "116,40\n116.002,40")
+        page.click("#fold")
+        page.set_viewport_size({"width": 960, "height": 690})
+        page.wait_for_selector("#sidebar.compact")
+        self.assertTrue(page.evaluate("document.body.scrollWidth <= innerWidth"))
 
     def test_backup_and_grid_keep_wgs84_draft(self):
         page = self.page

@@ -19,9 +19,6 @@ class Config:
     #: Walking/running speed in meters per second (default ~12 min/mile)
     speed: float = 3.3
 
-    #: Path to the route file containing BD-09 coordinate pairs
-    route_file: str = "route.txt"
-
     #: Time step between location updates in seconds
     dt: float = 0.2
 
@@ -70,8 +67,6 @@ def load_config(config_path: str = "config.yaml") -> Config:
     _field_map = {
         "v": "speed",
         "speed": "speed",
-        "routeConfig": "route_file",
-        "route_file": "route_file",
         "dt": "dt",
         "speed_variation": "speed_variation",
         "route_deviation": "route_deviation",

@@ -1,16 +1,27 @@
-# RealRun USB · Windows 桌面测试版
+# RealRunUSB · Windows 桌面测试版
 
-在电脑上绘制路线，通过 USB 连接已授权的 iPhone 或 iPad，测试 iOS 定位。程序只模拟地理位置，不生成步数、步频或运动传感器数据。第三方应用能否采用模拟位置取决于应用自身。
+**[下载最新版 · Windows x64 便携版（v2.0.0-beta.1，95.8 MB）](https://github.com/jhy354/RealRunUSB/releases/download/v2.0.0-beta.1/RealRun-iOS27-Beta-Windows-x64.zip)** · [查看所有版本](https://github.com/jhy354/RealRunUSB/releases)
 
-## 第一次使用
+便携版已内置 Python，无需安装 WinTun 或以管理员身份运行。请使用上方链接下载，GitHub 的 **Code → Download ZIP** 仅包含源码。
 
-1. **完整解压 Windows x64 便携包**，保留同目录的 `RealRun.exe`、`app` 和 `runtime`，双击 `RealRun.exe`。便携包已包含 Python 和第三方库，无需自行安装 Python 或 WinTun。GitHub 的 **Code → Download ZIP** 是源代码，不含运行时。
-2. 启动器会检查关键文件和 WebView2。若提示缺少组件，请重新解压，或按提示前往 [Microsoft WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) 安装运行时。
-3. 用支持数据传输的 USB 线连接一台设备，解锁后在手机上确认信任。若 USB 通信不可用，请在“连接检查”中点击“获取 Apple 设备”，安装或修复 [Apple 设备](https://apps.microsoft.com/detail/9np83lwlpz9k)，并确认该应用能识别手机。
-4. 打开“连接检查”，核对配对、系统版本、开发者模式和开发者镜像。开发者模式需在手机“设置 → 隐私与安全性”中开启，按系统提示重启并确认。[Apple 操作说明](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)
-5. 若镜像未挂载，保持手机解锁，点击“挂载镜像”。确认成功后，点击“示例路线”或自行绘制，再点击“开始运行”。结束时点击“停止并恢复”，在手机地图核对真实位置。
+## 简明使用教程
 
-USB 自动连接使用 [pymobiledevice3 用户态隧道](https://doronz88.github.io/pymobiledevice3/guides/network-stacks/)，无需管理员权限。iOS 17.4 至 26.x 沿用原挂载流程，真机验证版本为 iOS 18.7。**iOS 27.x 为实验支持，尚无真机验证。**已有 RSD 隧道的用户可在“参数设置”中选择手动模式，填写地址和端口。
+1. **启动程序**。完整解压 ZIP，保留 `app` 和 `runtime` 文件夹，双击 `RealRun.exe`。
+2. **连接设备**。用 USB 数据线连接一台 iPhone 或 iPad，解锁并选择“信任此电脑”。
+3. **检查连接**。点击“连接检查”。若开发者模式未开启，前往手机“设置 → 隐私与安全性 → 开发者模式”开启，按提示重启并确认。
+4. **挂载镜像**。若显示“未挂载”，保持电脑联网、手机解锁，点击“挂载镜像”，等待挂载成功。已挂载可跳过。
+5. **选择路线并运行**。点击“示例路线”，或在地图上依次点击至少两个不同位置，再点击“开始运行”。
+6. **结束测试**。点击“停止并恢复”，打开手机地图确认真实定位已恢复。
+
+**兼容性**　iOS 17.4 至 26.x 沿用原挂载流程，已在 iOS 18.7 真机验证。**iOS 27.x 为实验支持，尚无真机验证。**
+
+## 首次使用遇到问题？
+
+- **程序打不开**。确认已完整解压。若提示缺少 WebView2，请安装 [Microsoft WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/) 后重新启动。
+- **电脑识别不到手机**。确认数据线支持数据传输。在“连接检查”中点击“获取 Apple 设备”，安装或修复 [Apple 设备](https://apps.microsoft.com/detail/9np83lwlpz9k)，并确认该应用能识别手机。
+- **找不到开发者模式**。请参阅 [Apple 开发者模式说明](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)。
+
+RealRun 通过 [pymobiledevice3 用户态隧道](https://doronz88.github.io/pymobiledevice3/guides/network-stacks/) 连接已授权的设备。已有 RSD 隧道的用户可在“参数设置”中选择手动模式，填写地址和端口。程序只模拟地理位置，不生成步数、步频或运动传感器数据。第三方应用能否采用模拟位置取决于应用自身。
 
 ## 镜像下载和挂载
 

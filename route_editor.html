@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>本地路线编辑器</title>
+<title>RealRun</title>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <style>
   * { box-sizing: border-box }
@@ -22,17 +22,54 @@
   button:disabled { opacity: .5; cursor: default }
   #error { color: #a23516 }
   [hidden] { display: none !important }
-  #osm { height: 520px; background: #edf3f6 }
+  #osm { height: clamp(350px, 55vh, 680px); background: #edf3f6 }
   #mode { margin-bottom: 16px }
   button[aria-pressed=true] { color: white; background: #10567b }
   @media (max-width: 820px) { main { grid-template-columns: 1fr } }
+
+  body { font:14px/1.6 "Microsoft YaHei UI",sans-serif; max-width:1600px; padding:18px 26px }
+  header,nav,.row { display:flex; align-items:center; gap:9px; flex-wrap:wrap }
+  header { margin-bottom:18px }
+  strong { color:#1962dd; font-size:25px; letter-spacing:-1px; margin-right:14px }
+  #device { margin-left:auto }
+  #state { background:#e0efff; color:#124e9e; padding:5px 14px; border-radius:30px }
+  button { border-color:#d6deeb; font-weight:500; border-radius:8px }
+  button:hover { border-color:#1962dd }
+  #go,button[aria-pressed=true] { background:#185ed7; color:white }
+  #stop { color:#c02e3c }
+  #save { background:white; color:#10567b }
+  #osm { border-radius:10px }
+  #summary { font-weight:600 }
+  #points { height:126px }
+  #options { display:grid; grid-template-columns:1fr 1fr; gap:12px }
+  #options input:not([type=checkbox]) { display:block; width:100% }
+  dialog { border:none; border-radius:18px; width:min(660px,90vw); color:inherit; padding:24px }
+  dialog::backdrop { background:#0b244755 }
+  pre { white-space:pre-wrap; overflow:auto; height:44vh; overflow-wrap:anywhere }
+  body.dark { background:#10192b; color:#edf4ff }
+  .dark :is(section,dialog,input,textarea) { background:#1c2b41; color:#edf4ff }
+  .dark p,.dark strong { color:#bad6ff }
+  #notice { overflow-wrap:anywhere; color:#ae3f25 }
+  .dark #notice { color:#ffc49f }
+  #tools { margin-bottom:12px }
+  #search { display:flex; gap:6px; flex-wrap:wrap }
+  #place { flex:1; min-width:100px }
 </style>
-<h1>本地路线编辑器</h1>
-<p>在线地图使用 WGS-84，离线绘制使用百度 BD-09。两种模式的草稿在本页分别保留。</p>
-<div id="mode">
-  <button id="online" aria-pressed="false">在线地图</button>
-  <button id="offline" aria-pressed="true">离线绘制</button>
-</div>
+<header><strong>RealRun</strong>
+<button id="prefs">参数设置</button><button id="logs">运行日志</button>
+<span id="device">设备待检测</span><button id="detect">连接检查</button>
+<button id="mount">挂载镜像</button><span id="state">就绪</span></header>
+<nav id="tools">
+<button id="online">在线地图</button><button id="offline">离线绘制</button>
+<button id="example">示例路线</button><button id="open">导入路线</button>
+<button id="yaml">导入配置</button>
+</nav>
+<dialog id="checks"><h2>连接检查</h2><div id="report"></div>
+<button id="again">重新检查</button> <button onclick="this.parentElement.close()">返回</button></dialog>
+<dialog id="settings"><h2>参数设置</h2><div id="options"></div>
+<p>手动模式使用已有隧道，请填写 RSD 地址和端口。</p>
+<div class="row"><button id="apply">保存设置</button><button id="cancel">取消</button></div><p id="settingError"></p></dialog>
+<dialog id="history"><h2>运行日志</h2><pre id="lines"></pre><button onclick="this.parentElement.close()">关闭</button></dialog>
 <main>
   <section>
     <div id="web" hidden>
@@ -62,12 +99,16 @@
     <button id="reset">重新标定</button>
     <p>标定只影响底图，保留已填坐标。</p>
     </div>
-    <label for="points">路线点（每行一个经度,纬度）</label>
+    <h2>路线与运行</h2>
+    <p id="stats"></p><label for="points">路线点 · 经度,纬度</label>
     <textarea id="points" rows="8" spellcheck="false" placeholder="116.3110,40.0160&#10;116.3120,40.0150"></textarea>
     <button id="undo">撤销末点</button>
-    <button id="save">下载 route.txt</button>
+    <button id="clear">清空</button> <button id="save">保存路线</button>
     <p id="error" role="alert"></p>
     <p id="summary"></p>
+    <p id="params"></p>
+    <div class="row"><button id="go">开始运行</button><button id="stop" disabled>停止并恢复</button></div>
+    <p id="notice" role="status"></p><small id="last"></small>
   </section>
 </main>
 <script src="leaflet/leaflet.js"></script>
@@ -199,6 +240,7 @@ function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (photo) ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
   anchors.forEach((a, i) => marker(a, "#8b3cbd", "AB"[i]));
+  el("stats").textContent = "";
   points = [];
   try {
     field.value.split("\n").forEach((line, i) => {
@@ -212,6 +254,11 @@ function render() {
   const valid = points.some(p => p.lng !== points[0].lng || p.lat !== points[0].lat);
   el("save").disabled = !valid;
   el("summary").textContent = valid ? points.length + " 个点，程序会自动闭合路线。" : "至少需要两个不同的路线点。";
+  if (valid && window.L) {
+    const coords = points.map(p => L.latLng(p.lat, p.lng));
+    const meters = coords.reduce((v,p,i) => v+p.distanceTo(coords[(i+1)%coords.length]), 0);
+    el("stats").textContent = "单圈约 " + meters.toFixed(0) + " 米 · " + (online ? "WGS-84" : "BD-09");
+  }
   if (!el("web").hidden) {
     if (map) drawMap();
     return;
@@ -317,4 +364,5 @@ if (location.protocol === "file:") {
 }
 chooseMode(location.protocol !== "file:");
 </script>
+<script src="desktop.js"></script>
 </html>

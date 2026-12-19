@@ -2,7 +2,7 @@
 Application configuration.
 
 Reads from config.yaml if present, otherwise uses sensible defaults.
-Configuration can also be overridden via command-line arguments.
+GUI preferences override file defaults.
 """
 
 import os

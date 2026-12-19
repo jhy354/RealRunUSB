@@ -44,9 +44,15 @@ def load_route(filepath: str) -> List[Dict[str, float]]:
         wrapped = wrapped[:-2] + "]"
 
     raw_points = json.loads(wrapped)
+    return convert_points(raw_points)
+
+
+def convert_points(raw_points):
     converted: List[Dict[str, float]] = []
     for pt in raw_points:
         wgs_lng, wgs_lat = float(pt["lng"]), float(pt["lat"])
+        if not (-180 <= wgs_lng <= 180 and -90 < wgs_lat < 90):
+            raise ValueError("无效的经纬度")
         crs = pt.get("crs", "BD09")
         if crs == "BD09":
             wgs_lng, wgs_lat = bd09_to_wgs84(wgs_lng, wgs_lat)

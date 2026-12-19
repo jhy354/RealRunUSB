@@ -65,6 +65,11 @@ class LocationSimulator:
 
     async def disconnect(self) -> None:
         """Tear down connections gracefully."""
+        if self._dvt is not None:
+            try:
+                LocationSimulation(self._dvt).clear()
+            except Exception:
+                logger.warning("定位恢复未确认，请在设备上检查定位")
         if self._rsd is not None:
             try:
                 await self._rsd.close()
@@ -124,73 +129,29 @@ class LocationSimulator:
             # Progress indicator — show every 10% so the user sees movement.
             if idx > 0 and idx % report_every == 0:
                 pct = idx * 100 // total
-                print(f"  ... {pct}%  ({idx}/{total})", flush=True)
+                logger.info("本圈 %d%%", pct)
 
             elapsed = time.monotonic() - clock
             if elapsed < dt:
                 await asyncio.sleep(dt - elapsed)
+            else:
+                await asyncio.sleep(0)
             clock = time.monotonic()
 
         if failures:
             logger.warning("%d / %d location updates failed this lap.",
                            failures, total)
             if failures == total:
-                print("⚠  ALL location updates failed this lap! "
-                      "Check that Developer Mode is enabled on the device "
-                      "and the Developer Disk Image is mounted.",
-                      flush=True)
+                raise RuntimeError("定位更新全部失败，请检查设备连接")
 
-    # -- high-level runner ---------------------------------------------------
 
-    async def run_forever(self,
-                          waypoints: List[Dict[str, float]],
-                          speed: float,
-                          speed_variation: float = 15.0,
-                          dt: float = 0.2) -> None:
-        """Run the simulation in an infinite loop with varying speed.
-
-        Each lap uses a slightly different speed (randomised around
-        *speed* by ±*speed_variation* %) to keep the movement looking
-        natural.  Press :kbd:`Ctrl+C` to exit.
-
-        Args:
-            waypoints: Base route waypoints (sparse, WGS-84).
-            speed: Target speed in m/s.
-            speed_variation: Max ± deviation applied to *speed* each lap.
-            dt: Position-update interval in seconds.
-        """
+    async def run_forever(self, waypoints, speed, speed_variation=15.0,
+                          dt=0.2, deviation=0.000025, segments=5):
         lap = 0
-        try:
-            while True:
-                # Vary speed per lap:  v_eff = 1 / (1/v + Δ)
-                # where Δ ∈ [-speed_variation, +speed_variation].
-                delta = (2.0 * random.random() - 1.0) * speed_variation
-                effective_speed = 1000.0 / (1000.0 / speed - delta)
-
-                # Generate dense + perturbed waypoints for this lap.
-                dense = interpolate_route(waypoints, effective_speed, dt)
-                perturbed = randomize_route(dense)
-
-                lap += 1
-                eta_s = len(perturbed) * dt
-                print(f"Lap {lap} — {len(perturbed)} points, "
-                      f"~{eta_s:.0f}s at {effective_speed:.1f} m/s",
-                      flush=True)
-
-                try:
-                    await self.run_lap(perturbed, dt)
-                except Exception as exc:
-                    logger.error("Lap %d aborted: %s", lap, exc,
-                                 exc_info=True)
-                    print(f"Lap {lap} error — {exc}. Retrying next lap …")
-                    await asyncio.sleep(1)
-                    continue
-
-                logger.info("Lap %d finished (speed=%.2f m/s).",
-                            lap, effective_speed)
-                print(f"Lap {lap} finished — speed {effective_speed:.1f} m/s")
-
-        except asyncio.CancelledError:
-            logger.info("Simulation cancelled.")
-        finally:
-            print("\nSimulation stopped.")
+        while True:
+            delta = random.uniform(-speed_variation, speed_variation)
+            effective_speed = 1000 / (1000 / speed - delta)
+            dense = interpolate_route(waypoints, effective_speed, dt)
+            lap += 1
+            logger.info("第 %d 圈 · %.2f m/s · 预计 %.0f 秒", lap, effective_speed, len(dense)*dt)
+            await self.run_lap(randomize_route(dense, deviation, segments), dt)

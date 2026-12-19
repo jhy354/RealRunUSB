@@ -42,7 +42,7 @@ async def start_tunnel(
         TunnelError: If the tunnel cannot be established within the
             timeout window, or if no device is connected.
     """
-    cmd = [sys.executable, "-m", "pymobiledevice3", "lockdown", "start-tunnel"]
+    cmd = [sys.executable, "-u", "-m", "pymobiledevice3", "lockdown", "start-tunnel"]
 
     # On Windows, hide the console window that pops up for the subprocess.
     creationflags = 0x08000000 if sys.platform == "win32" else 0
@@ -73,6 +73,9 @@ async def start_tunnel(
                     logger.info("RSD endpoint: %s:%d", address, port)
                     return proc, address, port
 
+    except asyncio.CancelledError:
+        await _kill_proc(proc)
+        raise
     except asyncio.TimeoutError:
         await _kill_proc(proc)
         raise TunnelError(
@@ -96,7 +99,7 @@ async def stop_tunnel(proc: Optional[asyncio.subprocess.Process]) -> None:
     Sends :data:`~signal.SIGTERM`, waits up to 5 s, then escalates to
     :data:`~signal.SIGKILL` if necessary.
     """
-    if proc is None:
+    if proc is None or proc.returncode is not None:
         return
     logger.info("Stopping tunnel …")
     proc.terminate()

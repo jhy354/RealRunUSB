@@ -1,13 +1,16 @@
 """Serve only the route editor on loopback and its local Leaflet assets."""
 
-import webbrowser
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
 
 class EditorHandler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass  # pythonw has no terminal
+
     def do_GET(self):
         assets = {
+            "/desktop.js": ("desktop.js", "text/javascript"),
             "/": ("route_editor.html", "text/html"),
             "/leaflet/leaflet.css": ("leaflet/leaflet.css", "text/css"),
             "/leaflet/leaflet.js": ("leaflet/leaflet.js", "text/javascript"),
@@ -22,14 +25,3 @@ class EditorHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(page)))
         self.end_headers()
         self.wfile.write(page)
-
-
-if __name__ == "__main__":
-    with ThreadingHTTPServer(("127.0.0.1", 8765), EditorHandler) as server:
-        url = "http://127.0.0.1:8765/"
-        print(f"{url}  Ctrl+C to stop")
-        webbrowser.open(url)
-        try:
-            server.serve_forever()
-        except KeyboardInterrupt:
-            pass

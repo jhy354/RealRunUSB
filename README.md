@@ -1,7 +1,5 @@
 # ChuangGao-iOSRealRun-Simplified
-校园跑模拟工具，适用于创高体育(浙江大学(浙大体艺，据我了解就是创高体育换皮)、四川大学、南开大学)和其他iOS端的校园跑打卡软件
-
-_**适用于各类运动打卡 App，只要你的校园跑软件有iOS端就可以使用**(原理是在 iOS 设备上模拟 GPS 移动)_
+iOS 校园跑路线模拟工具。仅模拟设备定位，不生成步数或步频。不同 App 和微信小程序的兼容性参见[常见问题](#常见问题)。
 
 通过 QUIC 隧道连接设备，沿着指定的路线循环发送 WGS-84 坐标。
 本项目是 [iOSRealRun-cli-17](https://github.com/iOSRealRun/iOSRealRun-cli-17) 的代码重构
@@ -21,7 +19,7 @@ _**适用于各类运动打卡 App，只要你的校园跑软件有iOS端就可�
 4. 下载本项目的源代码，打开powershell(管理员)，cmd也行，cd将工作目录切到这个项目下
 5. 在powershell里运行：pip install -r requirements.txt
 6. 运行python main.py
-7. 此时打开手机里的地图，可以发现定位已经变了，如果要自定义跑步的路线：可以访问：https://fakerun.myth.cx/ 自行绘制路线，复制路线到 route.txt 中，然后关闭powershell重新操作上述步骤
+7. 打开手机地图查看定位。如需自定义路线，按 Ctrl+C 停止程序，双击项目中的 `route_editor.html`，按[本地绘制路线](#本地绘制路线)导出文件后重新运行。
 8. ctrl+c退出模拟跑步，如果定位没恢复可以重启设备
 
 ## 原理
@@ -44,8 +42,8 @@ _**适用于各类运动打卡 App，只要你的校园跑软件有iOS端就可�
 建议在Windows用户在Powershell(管理员)中运行，Mac用户全程sudo
 ```bash
 # 1. 克隆项目
-git clone https://github.com/jhy354/iOSRealRunSimplified.git
-cd iOSRealRunSimplified
+git clone https://github.com/jhy354/ChuangGao-iOSRealRun-Simplified.git
+cd ChuangGao-iOSRealRun-Simplified
 
 # 2. 安装依赖（建议使用虚拟环境）
 pip install -r requirements.txt
@@ -103,20 +101,34 @@ python main.py -s 5.0 -r routes/ZJU_HN.txt --debug
 | `--debug` | 开启调试日志 |
 | `--manual` | 手动隧道模式（自行输入 host:port） |
 
-## 路线文件格式
+## 本地绘制路线
 
-路线文件包含一串 BD-09 坐标的 JSON 对象：
+下载并解压仓库，用浏览器打开 [route_editor.html](route_editor.html)。编辑器可离线运行，无需安装依赖。准备好百度 BD-09 坐标后，任选一种方式：
 
-```json
-{"lng":"117.17...","lat":"39.11..."},{"lng":"117.17...","lat":"39.11..."},...
+- **粘贴坐标**：在“路线点”中按顺序输入，每行一个 `经度,纬度`，例如 `116.310247,40.016436`。无底图时显示路线示意图。
+- **在截图上绘制**：导入正北朝上的二维地图截图，选取两个靠近对角、经纬度都不同的地标，填写它们的 BD-09 坐标，然后按 A、B 顺序点击图中对应位置。接下来每点击一次就添加一个路线点。标定采用线性近似，适合小范围地图，精度取决于参考点和点击位置。
+
+可用[百度地图坐标拾取器](https://lbs.baidu.com/maptool/getpoint)查询参考点。不要混用 WGS-84 或 GCJ-02 坐标。至少添加两个不同的路线点，程序会自动连接终点和起点。
+
+点击“下载 route.txt”，把下载的文件另存到项目的 `routes/my_route.txt`，保留原有默认路线。运行：
+
+```bash
+python main.py -r routes/my_route.txt
 ```
 
-可以从[百度地图坐标拾取系统](https://api.map.baidu.com/lbsapi/getpoint/index.html)或 https://fakerun.myth.cx/ 获取 BD-09 坐标。
+## 路线文件格式
+
+编辑器导出的文件包含用逗号分隔的 BD-09 坐标对象，外层不加方括号。经纬度可用数字或数字字符串：
+
+```json
+{"lng":116.310247,"lat":40.016436},{"lng":116.310652,"lat":40.016429}
+```
 
 ## 项目结构
 
 ```
-iOSRealRunSimplified/
+ChuangGao-iOSRealRun-Simplified/
+├── route_editor.html  # 本地路线绘制与导出
 ├── main.py            # 入口，命令行解析和流程编排
 ├── config.py          # 配置管理（dataclass + YAML 加载）
 ├── geo_utils.py       # BD-09 → WGS-84 坐标转换、haversine 距离计算
@@ -130,6 +142,14 @@ iOSRealRunSimplified/
 ```
 
 ## 常见问题
+
+**iOS 微信小程序能用吗？**
+
+项目通过 iOS 的 `LocationSimulation` 设置设备定位，没有直接调用微信小程序接口。系统地图能显示模拟位置，不能据此确认具体小程序能否读取或采用该位置。目前没有小程序真机兼容性测试结果。
+
+**为什么定位变了，步频仍然异常？**
+
+程序仅发送经纬度，不写入计步或运动传感器数据。`speed` 控制沿路线移动的速度，`dt` 控制定位更新间隔，两者都不能设置步频。
 
 **"请连接设备后按回车"**
 - 确认设备已通过 USB 连接、已解锁、已信任此电脑。

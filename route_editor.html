@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>本地路线编辑器 · BD-09</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: auto; padding: 24px; max-width: 1200px; background: #f3f6fa;
+         color: #172c43; font: 16px/1.6 system-ui, sans-serif }
+  h1 { margin: 0; font-size: 26px }
+  p { margin: 6px 0 16px; color: #425970 }
+  main { display: grid; grid-template-columns: minmax(0,1fr) 315px; gap: 18px }
+  section { min-width: 0; background: white; border-radius: 12px; padding: 18px }
+  label { display: block; font-weight: 600 }
+  input, textarea, button { font: inherit; max-width: 100%; padding: 7px;
+                            border: 1px solid #9cadbf; border-radius: 6px }
+  textarea, input[type=text] { width: 100%; margin: 4px 0 12px; font: 15px/1.6 monospace }
+  canvas { display: block; width: 100%; cursor: crosshair; background: #edf3f6 }
+  button { background: white; color: #10567b; padding: 7px 12px; cursor: pointer }
+  #save { background: #075e54; color: white }
+  button:disabled { opacity: .5; cursor: default }
+  #error { color: #a23516 }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr } }
+</style>
+<h1>本地路线编辑器</h1>
+<p>使用百度 BD-09 坐标。可直接粘贴路线点，也可导入截图绘制。图片和坐标仅在本机处理。</p>
+<main>
+  <section>
+    <label for="image">地图截图（可选）</label>
+    <p>选择正北朝上的平面截图，范围以校园大小为宜。先在下方填写 A、B 坐标，再在图中依次点击这两个位置，尽量选对角相距较远的地标。</p>
+    <input type="file" id="image" accept="image/png,image/jpeg,image/webp">
+    <p id="hint" role="status"></p>
+    <canvas id="map" width="800" height="470" aria-label="路线预览"></canvas>
+  </section>
+  <section>
+    <label for="a">参考点 A（经度,纬度）</label>
+    <input id="a" type="text" placeholder="116.3100,40.0170">
+    <label for="b">参考点 B（经度,纬度）</label>
+    <input id="b" type="text" placeholder="116.3140,40.0140">
+    <button id="reset">重新标定</button>
+    <p>标定只影响底图，保留已填坐标。</p>
+    <label for="points">路线点（每行一个经度,纬度）</label>
+    <textarea id="points" rows="8" spellcheck="false" placeholder="116.3110,40.0160&#10;116.3120,40.0150"></textarea>
+    <button id="undo">撤销末点</button>
+    <button id="save">下载 route.txt</button>
+    <p id="error" role="alert"></p>
+    <p id="summary"></p>
+  </section>
+</main>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const canvas = el("map"), ctx = canvas.getContext("2d"), field = el("points");
+let photo = null, anchors = [], points = [];
+
+function parsePair(line, label) {
+  const parts = line.trim().split(/\s*[,，]\s*|\s+/);
+  const [lng, lat] = parts.map(Number);
+  if (parts.length !== 2 || !parts.every(s => /^[-+]?\d+(\.\d+)?$/.test(s)) ||
+      Math.abs(lng) > 180 || Math.abs(lat) >= 90) {
+    throw Error(label + "请输入有效的经度,纬度。");
+  }
+  return {lng, lat};
+}
+
+// Linear approximation for a small, north-up, unrotated map.
+function project(p) {
+  const [a, b] = anchors;
+  return {
+    x: a.x + (p.lng-a.lng) * (b.x-a.x) / (b.lng-a.lng),
+    y: a.y + (p.lat-a.lat) * (b.y-a.y) / (b.lat-a.lat)
+  };
+}
+
+function marker(p, color, label) {
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = "white";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.font = "bold 16px sans-serif";
+  ctx.strokeText(label, p.x + 8, p.y);
+  ctx.fillText(label, p.x + 8, p.y);
+}
+
+function render() {
+  el("error").textContent = "";
+  el("save").disabled = true;
+  el("undo").disabled = !field.value.trim();
+  el("summary").textContent = "";
+  el("hint").textContent = !photo ? "导入截图后可在图上选点。无底图时显示路线示意图。" :
+    anchors.length < 2 ? "请点击参考点 " + "AB"[anchors.length] + " 的位置。" :
+    "点击添加路线点。绿色为起点，虚线为自动返回段。";
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (photo) ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
+  anchors.forEach((a, i) => marker(a, "#8b3cbd", "AB"[i]));
+  points = [];
+  try {
+    field.value.split("\n").forEach((line, i) => {
+      if (line.trim()) points.push(parsePair(line, "第 " + (i+1) + " 行："));
+    });
+  } catch (err) {
+    el("error").textContent = err.message;
+    return;
+  }
+  const valid = points.some(p => p.lng !== points[0].lng || p.lat !== points[0].lat);
+  el("save").disabled = !valid;
+  el("summary").textContent = valid ? points.length + " 个点，程序会自动闭合路线。" : "至少需要两个不同的路线点。";
+  if (!photo && !points.length) {
+    ctx.fillStyle = "#425970";
+    ctx.font = "20px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("导入地图截图或输入路线点后预览", 400, 235);
+    ctx.textAlign = "start";
+  }
+  if (!points.length || (photo && anchors.length < 2)) return;
+  let pixels;
+  if (photo) {
+    pixels = points.map(project);
+    if (pixels.some(p => p.x < 0 || p.y < 0 || p.x > canvas.width || p.y > canvas.height))
+      el("summary").textContent += " 部分点在截图之外，请检查标定和坐标。";
+  } else {
+    const xs = points.map(p => p.lng * Math.cos(points[0].lat * Math.PI / 180));
+    const ys = points.map(p => -p.lat);
+    const left = Math.min(...xs), top = Math.min(...ys);
+    const w = Math.max(...xs)-left, h = Math.max(...ys)-top;
+    const scale = Math.min(750/w, 420/h, 1e9);
+    pixels = xs.map((x, i) => ({x: 400+(x-left-w/2)*scale, y: 235+(ys[i]-top-h/2)*scale}));
+  }
+  ctx.beginPath();
+  pixels.forEach(p => ctx.lineTo(p.x, p.y));
+  ctx.strokeStyle = "#1167c2";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  const first = pixels[0], last = pixels[pixels.length-1];
+  ctx.beginPath();
+  ctx.moveTo(last.x, last.y);
+  ctx.lineTo(first.x, first.y);
+  ctx.setLineDash([6, 5]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  pixels.slice(1).forEach(p => marker(p, "#1167c2", ""));
+  marker(first, "#05734f", "起");
+}
+
+function reset() {
+  anchors = [];
+  el("a").disabled = el("b").disabled = false;
+  render();
+}
+el("image").onchange = async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    const bitmap = await createImageBitmap(file);
+    photo?.close();
+    photo = bitmap;
+    canvas.height = Math.round(canvas.width * photo.height / photo.width);
+    reset();
+  } catch {
+    el("error").textContent = "无法读取截图，请选择有效的 PNG、JPEG 或 WebP 文件。";
+  }
+};
+canvas.onclick = event => {
+  if (!photo) return;
+  const rect = canvas.getBoundingClientRect();
+  const x = (event.clientX-rect.left) * canvas.width / rect.width;
+  const y = (event.clientY-rect.top) * canvas.height / rect.height;
+  try {
+    if (anchors.length < 2) {
+      const id = "ab"[anchors.length];
+      const p = parsePair(el(id).value, "参考点 " + id.toUpperCase() + "：");
+      const a = anchors[0];
+      if (a && (Math.abs(x-a.x) < 20 || Math.abs(y-a.y) < 20 ||
+                (x-a.x)*(p.lng-a.lng) <= 0 || (y-a.y)*(p.lat-a.lat) >= 0))
+        throw Error("请检查方向。两点须横纵均有间距，向东经度增大，向北纬度增大。");
+      anchors.push({...p, x, y});
+      el(id).disabled = true;
+    } else {
+      const [a, b] = anchors;
+      const lng = a.lng + (x-a.x)*(b.lng-a.lng)/(b.x-a.x);
+      const lat = a.lat + (y-a.y)*(b.lat-a.lat)/(b.y-a.y);
+      field.value = (field.value.trim() + "\n" + lng.toFixed(7) + "," + lat.toFixed(7)).trim();
+    }
+    render();
+  } catch (err) {
+    el("error").textContent = err.message;
+  }
+};
+el("reset").onclick = reset;
+field.oninput = render;
+el("undo").onclick = () => {
+  field.value = field.value.trim().split("\n").slice(0, -1).join("\n");
+  render();
+};
+el("save").onclick = () => {
+  const data = points.map(p => JSON.stringify(p)).join(",\n");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([data], {type:"text/plain;charset=utf-8"}));
+  link.download = "route.txt";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+};
+render();
+</script>
+</html>

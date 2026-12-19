@@ -1,7 +1,7 @@
 """
 Route loading, interpolation, and randomization.
 
-Route files contain a sequence of BD-09 coordinate objects::
+Route files contain a sequence of coordinate objects::
 
     {"lng":"117.17...","lat":"39.11..."},{"lng":"117.17...","lat":"39.11..."},...
 
@@ -26,7 +26,7 @@ def load_route(filepath: str) -> List[Dict[str, float]]:
 
     The file format is a sequence of JSON objects separated by commas
     (but not wrapped in an array).  Each object has string ``"lng"``
-    and ``"lat"`` keys in BD-09.
+    and ``"lat"`` keys. Untagged points default to BD-09.
 
     Args:
         filepath: Path to the route file.
@@ -46,7 +46,12 @@ def load_route(filepath: str) -> List[Dict[str, float]]:
     raw_points = json.loads(wrapped)
     converted: List[Dict[str, float]] = []
     for pt in raw_points:
-        wgs_lng, wgs_lat = bd09_to_wgs84(float(pt["lng"]), float(pt["lat"]))
+        wgs_lng, wgs_lat = float(pt["lng"]), float(pt["lat"])
+        crs = pt.get("crs", "BD09")
+        if crs == "BD09":
+            wgs_lng, wgs_lat = bd09_to_wgs84(wgs_lng, wgs_lat)
+        elif crs != "WGS84":
+            raise ValueError(f"Unknown coordinate system: {crs}")
         converted.append({"lng": wgs_lng, "lat": wgs_lat})
     return converted
 

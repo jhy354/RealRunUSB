@@ -19,7 +19,7 @@ iOS 校园跑路线模拟工具。仅模拟设备定位，不生成步数或步�
 4. 下载本项目的源代码，打开powershell(管理员)，cmd也行，cd将工作目录切到这个项目下
 5. 在powershell里运行：pip install -r requirements.txt
 6. 运行python main.py
-7. 打开手机地图查看定位。如需自定义路线，按 Ctrl+C 停止程序，双击项目中的 `route_editor.html`，按[本地绘制路线](#本地绘制路线)导出文件后重新运行。
+7. 打开手机地图查看定位。如需自定义路线，按 Ctrl+C 停止程序，运行 `python route_editor.py`，按[本地绘制路线](#本地绘制路线)导出文件后重新运行。
 8. ctrl+c退出模拟跑步，如果定位没恢复可以重启设备
 
 ## 原理
@@ -103,11 +103,13 @@ python main.py -s 5.0 -r routes/ZJU_HN.txt --debug
 
 ## 本地绘制路线
 
-**直接在百度地图上点选（联网）**
+**直接在 OpenStreetMap 上点选（联网，无需注册或 AK）**
 
-1. 在[百度地图开放平台](https://lbsyun.baidu.com/)申请浏览器端 AK，启用 JavaScript API，设置 Referer 白名单允许 `127.0.0.1`。不要把密钥提交到仓库。
-2. 在项目目录运行 `python route_editor.py`，浏览器会打开 `http://127.0.0.1:8765/`。选择“百度地图点选”，输入 AK，点击“加载地图”。
-3. 搜索城市和学校，缩放后依次单击路线点，无需截图或标定。完成后按下方说明下载文件，终端按 Ctrl+C 关闭本地服务。
+1. 在项目目录运行 `python route_editor.py`，浏览器自动打开 `http://127.0.0.1:8765/`。请保留项目中的 `leaflet/` 文件夹。
+2. 拖动、缩放地图，或手动提交地点搜索（查询词发送至 Photon）。单击添加路线点，使用“撤销末点”修改，“查看全线”调整视野。
+3. 下载路线后按下方说明运行。终端按 Ctrl+C 关闭服务。两种模式的草稿独立，刷新前请下载保存。
+
+在线底图使用 [OpenStreetMap](https://www.openstreetmap.org/copyright) 公共服务，仅用于交互浏览，请遵守[使用规则](https://operations.osmfoundation.org/policies/tiles/)。[Photon](https://github.com/komoot/photon) 公共搜索仅适合偶尔查询。服务不可用时可切换到离线模式。
 
 **离线绘制**
 
@@ -126,7 +128,7 @@ python main.py -r routes/my_route.txt
 
 ## 路线文件格式
 
-编辑器导出的文件包含用逗号分隔的 BD-09 坐标对象，外层不加方括号。经纬度可用数字或数字字符串：
+在线地图导出的点带有 `"crs":"WGS84"`，需使用新版 `route.py` 直接读取，不要删除标记。离线模式及旧文件默认使用 BD-09。文件包含用逗号分隔的坐标对象，外层不加方括号。经纬度可用数字或数字字符串：
 
 ```json
 {"lng":116.310247,"lat":40.016436},{"lng":116.310652,"lat":40.016429}

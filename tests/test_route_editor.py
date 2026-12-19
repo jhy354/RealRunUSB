@@ -51,38 +51,28 @@ class RouteEditorTests(unittest.TestCase):
                 self.page.fill("#points", text)
                 self.assertTrue(self.page.is_disabled("#save"))
 
-    def test_baidu_clicks_with_mock_sdk(self):
+    def test_osm_clicks_and_export(self):
         page = self.page
-        page.route("https://api.map.baidu.com/**", lambda route: route.fulfill(
-            content_type="application/javascript", body="""
-            window.BMapGL = {
-                Map: class {
-                    centerAndZoom() {}
-                    enableScrollWheelZoom() {}
-                    disableDoubleClickZoom() {}
-                    addEventListener(name, fn) { window.pick = fn; }
-                    clearOverlays() { window.layers = []; }
-                    addOverlay(layer) { layers.push(layer); }
-                },
-                Point: class { constructor(lng, lat) { Object.assign(this, {lng, lat}); } },
-                Marker: class {},
-                Polyline: class {}
-            };
-            initBaidu();
-            """))
-        page.click("#online")
-        page.fill("#ak", "test-only")
-        page.click("#load")
-        page.locator("#search").wait_for()
-        for lng in (116.31, 116.32, 116.33):
-            page.evaluate("lng => pick({latlng:{lng, lat:40}})", lng)
-        self.assertEqual(page.evaluate("layers.length"), 4)
+        def serve(route):
+            path = route.request.url.split("localhost/")[1] or "route_editor.html"
+            route.fulfill(path=ROOT / path)
+        page.route("http://localhost/**", serve)
+        page.goto("http://localhost/")
+        for x in (100, 200, 300):
+            page.locator("#osm").click(position={"x": x, "y": 120})
         page.click("#undo")
-        self.assertEqual(page.evaluate("layers.length"), 3)
+        draft = page.input_value("#points")
+        self.assertEqual(len(draft.splitlines()), 2)
         page.click("#offline")
-        self.assertEqual(page.input_value("#points").splitlines(),
-                         ["116.3100000,40.0000000", "116.3200000,40.0000000"])
-        self.assertTrue(page.is_enabled("#save"))
+        self.assertEqual(page.input_value("#points"), "")
+        page.click("#online")
+        self.assertEqual(page.input_value("#points"), draft)
+        with page.expect_download() as download:
+            page.click("#save")
+        route = load_route(download.value.path())
+        self.assertEqual([[p["lng"], p["lat"]] for p in route],
+                         [list(map(float, line.split(","))) for line in draft.splitlines()])
+        self.assertLess(route[0]["lng"], route[1]["lng"])
 
     def test_draw_and_undo(self):
         page = self.page

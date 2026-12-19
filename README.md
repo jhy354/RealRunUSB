@@ -42,13 +42,21 @@ RealRun 通过 [pymobiledevice3 用户态隧道](https://doronz88.github.io/pymo
 
 **再次打开后若出现恢复提示**，请通过 USB 连接并解锁上次使用的设备，确认镜像已挂载，点击“恢复原设备定位”。程序使用本地保存的设备标识摘要核对设备，匹配后才发送清除指令。请在设备上核实结果，必要时重启手机。恢复标记和设置分别位于 `%LOCALAPPDATA%\RealRun\pending-clear` 和 `settings.json`。
 
+## 地图打不开怎么办？
+
+Beta 2 先启用桌面按钮，再加载地图。即使地图一直没有响应，也可以打开连接检查、参数设置和运行日志，或导入和保存路线。
+
+- **自动切换**。主底图全部请求失败或 6 秒内一张都未加载时，改用 [terrestris](https://terrestris.de/en/products/free-osm-wms/) 备用底图。两者均不可用时保留坐标网格和当前路线。网络恢复后点击“重试”。
+- **无底图（离线）**。在“在线地图”页的“底图”菜单里选择这个选项，不再请求底图。可以导入路线并点击“查看全线”，也可以在搜索框输入 WGS-84 经度和纬度（如 `116.298,40.009`）定位后编辑。底图切换不会清空当前路线。
+- **地名搜索失败**。地图与地名搜索使用不同服务。经纬度由本机解析，不需要联网。“离线绘制”页仍使用 BD-09 和独立草稿，适合截图标定。
+
 ## 路线与设置
 
 - 在线地图可搜索、拖动和缩放，单击添加路线点，支持撤销、清空、查看全线、导入及保存。至少需要两个不同点，程序会连接终点与起点。
 - 离线模式接受每行一个百度 BD-09 经纬度坐标，也可导入正北朝上的局部地图截图，用两个参考点标定。在线和离线草稿分开保存于当前窗口，关闭或导入前请先保存文件。
 - 路线文件使用逗号分隔的坐标对象。带 `"crs":"WGS84"` 的点直接读取，旧文件默认按 BD-09 转换。导入后在在线地图预览。
 - 参数设置包含速度、更新间隔、配速浮动、偏移、分段数、隧道超时、调试日志和深色模式。“导入配置”会读取 YAML 及其指定的路线。
-- 在线底图使用 [OpenStreetMap](https://www.openstreetmap.org/copyright)，请遵守[使用规则](https://operations.osmfoundation.org/policies/tiles/)。提交搜索时会将关键词发送给 [Photon](https://github.com/komoot/photon)。Leaflet 许可见 [leaflet/LICENSE](leaflet/LICENSE)。
+- 在线底图使用 [OpenStreetMap](https://www.openstreetmap.org/copyright)，请遵守[使用规则](https://operations.osmfoundation.org/policies/tiles/)。提交地名搜索时会将关键词发送给 [Photon](https://github.com/komoot/photon)。Leaflet 许可见 [leaflet/LICENSE](leaflet/LICENSE)。
 
 ## 开发和验证
 

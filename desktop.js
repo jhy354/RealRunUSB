@@ -143,6 +143,7 @@ async function setup() {
     } finally {setTimeout(update,600);}
   }
   update();
+  setTimeout(enableTiles, 0);
   try {Object.assign(values,await api.preferences());}
   catch(e) {el("notice").textContent=e.message;}
   showSettings();

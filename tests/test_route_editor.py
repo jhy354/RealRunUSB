@@ -51,13 +51,71 @@ class RouteEditorTests(unittest.TestCase):
                 self.page.fill("#points", text)
                 self.assertTrue(self.page.is_disabled("#save"))
 
-    def test_osm_clicks_and_export(self):
+    def serve_desktop(self):
         page = self.page
+
         def serve(route):
             path = route.request.url.split("localhost/")[1] or "route_editor.html"
             route.fulfill(path=ROOT / path)
+
         page.route("http://localhost/**", serve)
         page.goto("http://localhost/")
+
+    def test_bridge_precedes_tiles_and_controls_work_offline(self):
+        page = self.page
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.add_init_script("""window.chrome.webview = {};""")
+        self.serve_desktop()
+        page.wait_for_timeout(100)
+        self.assertEqual(page.locator("#osm img").count(), 0)
+        page.evaluate("""() => {
+          window.pywebview = {api:{
+            preferences: async () => ({}),
+            status: async () => ({state:'就绪',busy:false,lines:[]}),
+            detect: async () => ({"USB 通信":{ok:true},"设备数量":{ok:false}}),
+            usb_changed: async () => false,
+            open_route: async () => [{lng:116,lat:40},{lng:116.002,lat:40}],
+            save_route: async points => {window.saved = points; return true;}
+          }};
+          window.dispatchEvent(new Event("pywebviewready"));
+        }""")
+        page.wait_for_function("document.querySelector('#baseStatus').textContent.includes('暂不可用')")
+        for button, dialog in (("prefs", "settings"), ("logs", "history"), ("detect", "checks")):
+            page.click("#"+button)
+            self.assertTrue(page.is_visible("#"+dialog))
+            page.keyboard.press("Escape")
+        page.click("#open")
+        page.click("#save")
+        self.assertEqual(page.evaluate("window.saved[0].crs"), "WGS84")
+        self.assertEqual(page.evaluate("window.saved.length"), 2)
+        self.assertFalse(errors)
+
+    def test_backup_and_grid_keep_wgs84_draft(self):
+        page = self.page
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.route("https://ows.terrestris.de/**", lambda r: r.fulfill(
+            content_type="image/svg+xml",
+            body='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>'))
+        self.serve_desktop()
+        page.wait_for_function("document.querySelector('#baseStatus').textContent.includes('terrestris · 已加载')")
+        page.fill("#points", "116,40\n116.002,40")
+        page.click("#fit")
+        page.select_option("#source", "grid")
+        page.fill("#place", "116.001,40")
+        page.click("#search button")
+        self.assertIn("已定位", page.inner_text("#status"))
+        self.assertEqual(page.locator("#osm img").count(), 0)
+        self.assertEqual(page.input_value("#points"), "116,40\n116.002,40")
+        self.assertTrue(page.is_enabled("#save"))
+        page.select_option("#source", "auto")
+        page.wait_for_function("document.querySelector('#baseStatus').textContent.includes('terrestris · 已加载')")
+        self.assertFalse(errors)
+
+    def test_osm_clicks_and_export(self):
+        page = self.page
+        self.serve_desktop()
         for x in (100, 200, 300):
             page.locator("#osm").click(position={"x": x, "y": 120})
         page.click("#undo")

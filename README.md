@@ -24,6 +24,8 @@
 
 RealRunUSB is a Windows desktop app for testing location-based features on an authorized iPhone or iPad over USB. Draw a route or choose a local preset, then simulate movement along the route. The app does not generate steps, cadence or accelerometer readings.
 
+RealRunUSB is a modified version of [iOSRealRun/iOSRealRun-cli-17](https://github.com/iOSRealRun/iOSRealRun-cli-17).
+
 ![Find a PKU route, run three laps, hold at the finish and request a location reset](https://raw.githubusercontent.com/jhy354/READMEIMAGE/0002d667d00cbf8405f5f5174a921950f2086459/RealRunUSB/demo-en.gif)
 
 *Recorded in the app with simulated device status and accelerated lap progress.*

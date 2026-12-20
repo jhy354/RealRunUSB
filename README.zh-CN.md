@@ -24,6 +24,8 @@
 
 RealRunUSB 是一款 Windows 桌面定位测试工具。它通过 USB 连接已授权的 iPhone 或 iPad，使用开发者服务沿指定路线模拟位置。程序不生成步数、步频或加速度计数据。请仅在获得授权的设备和应用中使用。
 
+本项目在 [iOSRealRun/iOSRealRun-cli-17](https://github.com/iOSRealRun/iOSRealRun-cli-17) 的基础上修改而来。
+
 ![搜索北大燕园路线、运行三圈、停在终点并请求恢复定位](https://raw.githubusercontent.com/jhy354/READMEIMAGE/0002d667d00cbf8405f5f5174a921950f2086459/RealRunUSB/demo-zh.gif)
 
 *界面实录 · 设备状态和跑圈进度为加速模拟数据。*

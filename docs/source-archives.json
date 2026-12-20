@@ -1,0 +1,79 @@
+[
+  {
+    "name": "opack2",
+    "version": "0.2.0",
+    "filename": "opack2-0.2.0.tar.gz",
+    "sha256": "997ab3fe4540610f10c8072a34fa69246c229b5e2bbf3f383cbe6f2884cbf1a4",
+    "url": "https://files.pythonhosted.org/packages/22/02/f79f07f275aadb157361cc977629975ee936572140ce3a33715dbd6fc08e/opack2-0.2.0.tar.gz"
+  },
+  {
+    "name": "pmd-net-addr",
+    "version": "0.0.3",
+    "filename": "pmd_net_addr-0.0.3.tar.gz",
+    "sha256": "1b0fcb3b77f30076237360eb4cf0243483278a2650fd4a194985cc69b1de07e5",
+    "url": "https://files.pythonhosted.org/packages/ce/bb/e24ffb9af4243050b54fbaf08393879456f1bd98996b66c6df509106ad2b/pmd_net_addr-0.0.3.tar.gz"
+  },
+  {
+    "name": "pmd-net-proto",
+    "version": "0.0.3",
+    "filename": "pmd_net_proto-0.0.3.tar.gz",
+    "sha256": "e23d7d68cd13399ff2bf0613f9756e221ead6fd54010cf85186c2ab650631cd7",
+    "url": "https://files.pythonhosted.org/packages/59/ec/eed1b9570cec3e30b993dee84fa5d16be3399189ffce8c0b46373727d20e/pmd_net_proto-0.0.3.tar.gz"
+  },
+  {
+    "name": "pmd-pytcp",
+    "version": "0.3.9",
+    "filename": "pmd_pytcp-0.3.9.tar.gz",
+    "sha256": "6429509ac8ba45ba17dee12e14c3d06d7bbadd5c12f0d6d4a961bf4bafe19ca5",
+    "url": "https://files.pythonhosted.org/packages/f0/2f/829508adca9d96ccb07030dbeb661b5748a1e234e0873b365341067fa83b/pmd_pytcp-0.3.9.tar.gz"
+  },
+  {
+    "name": "pygnuutils",
+    "version": "0.1.1",
+    "filename": "pygnuutils-0.1.1.tar.gz",
+    "sha256": "51ab4f27deb59102b7a04192f7585ff2b3a9de03739982f0b19d3cd4d16bea76",
+    "url": "https://files.pythonhosted.org/packages/03/20/6a828fe03d6586241b824ee06c7da854ea351716006a62fd2548eaa5710b/pygnuutils-0.1.1.tar.gz"
+  },
+  {
+    "name": "pyiosbackup",
+    "version": "0.2.4",
+    "filename": "pyiosbackup-0.2.4.tar.gz",
+    "sha256": "10b4d2a11c9bedc93a5467cad3addbe18bc2dc434156920e7223226ed4d0beb7",
+    "url": "https://files.pythonhosted.org/packages/46/ab/c7c3caf6785ced43d02c8c37be3c84720c40d6a9b237eb2ff560af4114e1/pyiosbackup-0.2.4.tar.gz"
+  },
+  {
+    "name": "pylzss",
+    "version": "0.3.9",
+    "filename": "pylzss-0.3.9.tar.gz",
+    "sha256": "4a8c9922deceab516c4139627690dbffa59aa7b336c9a7364a8c48154790e86b",
+    "url": "https://files.pythonhosted.org/packages/95/fa/3f003112e5e183c70304e2c15fe4517621026d3b71e61088d4ed38ecdce4/pylzss-0.3.9.tar.gz"
+  },
+  {
+    "name": "pymobiledevice3",
+    "version": "11.78.1",
+    "filename": "pymobiledevice3-11.78.1.tar.gz",
+    "sha256": "b57302137834ad68fe03d988f17ae0a97a5a366ebd15a41b326b73d8ff5c903e",
+    "url": "https://files.pythonhosted.org/packages/d4/bd/91e714a722ebb056dd952ae85fe57961a0fb003350cfc3e134ea9c07d7bc/pymobiledevice3-11.78.1.tar.gz"
+  },
+  {
+    "name": "pytun-pmd3",
+    "version": "3.0.3",
+    "filename": "pytun_pmd3-3.0.3.tar.gz",
+    "sha256": "7fa822092139b4b77e08fad9233dbd4a6fcca2cf2423b0775db962ca5e87a017",
+    "url": "https://files.pythonhosted.org/packages/5e/8a/6e73c70ddf5fdf9cf359cdc458f38cf795c4a653c870a4a49c8768e5db86/pytun_pmd3-3.0.3.tar.gz"
+  },
+  {
+    "name": "remotezip2",
+    "version": "0.0.2",
+    "filename": "remotezip2-0.0.2.tar.gz",
+    "sha256": "db38fb14d0c297af6da8756808bb25f9d3b2c23c7639a14f7a74794b2fc9a261",
+    "url": "https://files.pythonhosted.org/packages/3f/47/94335875a4d5339f64943c1a68900f59a91ad987ab8fcd8e5201839e7cc5/remotezip2-0.0.2.tar.gz"
+  },
+  {
+    "name": "certifi",
+    "version": "2026.11.20",
+    "filename": "certifi-2026.11.20.tar.gz",
+    "sha256": "af1cb240a8133f105aa52684a3a3258339d7f2fd0bd4e2812698ff5cf5588c4e",
+    "url": "https://files.pythonhosted.org/packages/51/33/4cd27639502f010084bcef7a2036391dd637439901341ce1a530f36f6e51/certifi-2026.11.20.tar.gz"
+  }
+]

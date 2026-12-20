@@ -4,19 +4,33 @@
 
 <h1 align="center">RealRunUSB</h1>
 
+<!-- badges:start -->
+<p align="center">
+  <a href="https://github.com/jhy354/RealRunUSB/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/jhy354/RealRunUSB?style=flat-square"></a>
+  <a href="https://github.com/jhy354/RealRunUSB/releases"><img alt="Release downloads" src="https://img.shields.io/github/downloads/jhy354/RealRunUSB/total?style=flat-square"></a>
+  <a href="https://github.com/jhy354/RealRunUSB/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/jhy354/RealRunUSB?style=flat-square"></a>
+  <a href="https://github.com/jhy354/RealRunUSB/commits/master/"><img alt="Last commit" src="https://img.shields.io/github/last-commit/jhy354/RealRunUSB?style=flat-square"></a>
+  <br>
+  <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-287745?style=flat-square"></a>
+  <a href="https://github.com/jhy354/RealRunUSB/releases/latest"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square"></a>
+  <a href="requirements.txt"><img alt="Python 3.11" src="https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square"></a>
+  <a href="#compatibility"><img alt="iOS 17.4 to 26.x, 27 experimental" src="https://img.shields.io/badge/iOS-17.4%E2%80%9326.x%20%7C%2027%20experimental-59636e?style=flat-square"></a>
+</p>
+<!-- badges:end -->
+
 [English](README.md) · **简体中文**
 
-**[下载 Windows x64 便携版 · v2.0.2](https://github.com/jhy354/RealRunUSB/releases/download/v2.0.2/RealRunUSB-Windows-x64-v2.0.2.zip)**　·　[历史版本](https://github.com/jhy354/RealRunUSB/releases)　·　[校园路线索引](docs/ROUTES.md)
+**[下载 Windows x64 便携版 · v2.0.3](https://github.com/jhy354/RealRunUSB/releases/download/v2.0.3/RealRunUSB-Windows-x64-v2.0.3.zip)**　·　[历史版本](https://github.com/jhy354/RealRunUSB/releases)　·　[校园路线索引](docs/ROUTES.md)
 
 RealRunUSB 是一款 Windows 桌面定位测试工具。它通过 USB 连接已授权的 iPhone 或 iPad，使用开发者服务沿指定路线模拟位置。程序不生成步数、步频或加速度计数据。请仅在获得授权的设备和应用中使用。
 
-## 界面语言
+[快速开始](#quick-start) · [兼容性](#compatibility) · [路线库](#routes) · [运行与恢复](#running) · [开发](#development) · [许可证](#license)
 
-每次启动时，程序读取当前用户的 Windows 显示语言。中文环境默认使用简体中文，其他语言环境默认使用英语。在启动声明右上角或主界面左下角选择「简体中文」或「English」即可即时切换。切换只影响本次运行，保留路线草稿和未保存的设置。底图文字、用户文件名和部分系统提示由原始来源决定。
+<a id="quick-start"></a>
 
 ## 快速开始
 
-1. **启动**　完整解压便携包，在可写目录中双击 `RealRun.exe`。保留同级的 `app` 和 `runtime` 文件夹。便携版已内置 Python，通常无需管理员权限。
+1. **启动**　完整解压便携包，在可写目录中双击 `RealRun.exe`。保留同级的 `app`、`runtime` 和 `sources` 文件夹。便携版已内置 Python，通常无需管理员权限。
 2. **阅读声明**　每次启动都会弹出免责声明。点击「我已了解，继续」进入主界面，或点击「退出程序」关闭。只预览路线时可以先不连接设备。
 3. **连接手机**　使用支持数据传输的 USB 线连接一台设备。解锁手机，按系统提示信任电脑。打开「连接检查」，逐项查看结果。
 4. **准备设备**　在「连接检查」中点击「开启开发者模式」。设备可能立即重启并中断热点。若只能显示开关，请到手机「设置 → 隐私与安全性 → 开发者模式」开启，按提示重启、解锁并确认。重新检查后，若镜像未挂载，点击同一页的「挂载镜像」。
@@ -25,11 +39,17 @@ RealRunUSB 是一款 Windows 桌面定位测试工具。它通过 USB 连接已�
 
 ![浅色界面中载入北京大学燕园校区路线，右侧显示单圈距离、坐标和运行参数](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/zh/editor.png)
 
+## 界面语言
+
+每次启动时，程序读取当前用户的 Windows 显示语言。中文环境默认使用简体中文，其他语言环境默认使用英语。在启动声明右上角或主界面左下角选择「简体中文」或「English」即可即时切换。切换只影响本次运行，保留路线草稿和未保存的设置。底图文字、用户文件名和部分系统提示由原始来源决定。
+
 ## 使用范围与风险
 
 模拟位置可能影响地图、位置共享和其他依赖系统定位的应用。测试期间不要依赖该设备导航。请遵守学校规定、应用服务条款及所在地法律，勿用于伪造运动记录或考勤。预设路线只用于测试，不表示场地可以进入或对外开放。
 
 ![每次启动均显示的免责声明，提供退出和继续两个选项](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/zh/startup.png)
+
+<a id="compatibility"></a>
 
 ## 设备与系统要求
 
@@ -65,6 +85,8 @@ RealRunUSB 是一款 Windows 桌面定位测试工具。它通过 USB 连接已�
 - **下载达到 100% 后请继续等待。** 程序还需要校验、按需请求 Apple 签名、传输和挂载，最后重新读取设备状态。以「连接检查」结果为准。
 - 取消挂载不能撤销设备已执行的操作。中断后请重新检查。若 Cryptex 已安装但没有挂载，先重启设备并解锁，再重新检查。
 - 随包的 `apple-root.pem` 用于验证 Apple 签名服务的 HTTPS 连接，程序不会将它导入 Windows 系统证书库。
+
+<a id="routes"></a>
 
 ## 搜索与管理路线
 
@@ -113,6 +135,8 @@ RealRunUSB 是一款 Windows 桌面定位测试工具。它通过 USB 连接已�
 
 </details>
 
+<a id="running"></a>
+
 ## 圈数、进度与终点停留
 
 ![三圈完成后等待恢复定位的界面，使用模拟数据](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/zh/finish.png)
@@ -136,7 +160,7 @@ RealRunUSB 是一款 Windows 桌面定位测试工具。它通过 USB 连接已�
 | 隧道超时 | 30 s | 建立定位连接的等待时间 |
 | 手动隧道 | 关闭 | 仅在已有 RSD 隧道时启用，填写地址和 1 至 65535 的端口 |
 
-点击「保存设置」后生效。「撤销更改」恢复已保存的值。主题跟随 Windows 浅色或深色模式，左上角图标可收起侧栏。运行或挂载期间，顶部保留当前任务和停止按钮。
+点击「保存设置」后生效。「撤销更改」恢复已保存的值。主题跟随 Windows 浅色或深色模式，左上角图标可收起侧栏。运行中可从顶部停止并恢复。跑完后请使用进度条下方的「恢复实际定位」。
 
 ## 日志、隐私与异常恢复
 
@@ -154,8 +178,11 @@ RealRunUSB 是一款 Windows 桌面定位测试工具。它通过 USB 连接已�
 | `RealRun.exe` | 用 Windows 的 C# 编译器生成的 x64 图形启动器，检查运行文件和 WebView2 |
 | `app/` | Python 业务代码、图形界面、图标、地图组件、预设路线和使用说明 |
 | `runtime/` | 随包分发的 Python 3.11 与依赖。启动器以 `-E -s` 参数调用其中的 `pythonw.exe` 运行 `app/main.py` |
+| `sources/` | 随包提供的第三方依赖源码归档 |
 
-请整体移动或解压这三个部分。GitHub 自动生成的源码压缩包不包含运行环境，普通用户请使用顶部的 Windows 便携包链接。
+请整体移动或解压便携包。GitHub 自动生成的源码压缩包不包含运行环境，普通用户请使用顶部的 Windows 便携包链接。
+
+<a id="development"></a>
 
 ## 源码运行与验证
 
@@ -185,6 +212,18 @@ py -3.11 build_windows.py ..\RealRunUSB-Windows-x64-beta.2.zip ..\dist
 ```
 
 脚本先校验旧包 SHA-256，仅复制其 `runtime/`，再编译当前的 `RealRun.cs` 并打入当前源码、路线库和文档。两套界面截图均随源码提供。默认从图床下载文档图标，也可用 `--images` 指向包含 `icon.png` 的本地目录。输出为新的 ZIP 及其 SHA-256。若依赖版本发生变化，需要先更新运行环境和校验值。
+
+构建脚本还会从 PyPI 下载 [11 份指定版本的依赖源码](docs/source-archives.json)，逐项校验 SHA-256 并放入 `sources/`。离线构建时，使用 `--sources` 指向包含这些归档的目录，并通过 `--images` 提供图标。
+
+## 反馈与贡献
+
+请先搜索[已有问题](https://github.com/jhy354/RealRunUSB/issues)。报告故障时，请附上程序版本、Windows 和 iOS 版本、复现步骤、预期结果及脱敏后的日志。请移除设备标识、真实位置和个人路径。提交路线修正时请附可核查的地图来源。代码改动请说明测试范围，区分模拟测试和真机结果。
+
+<a id="license"></a>
+
+## 许可证
+
+RealRunUSB 的项目代码采用 [GNU GPL 第 3 版或任何后续版本](LICENSE)（`GPL-3.0-or-later`），不提供担保。下载对应版本的[项目源码](https://github.com/jhy354/RealRunUSB/tree/v2.0.3)，或查看便携包内的 `app/` 和 `sources/`。第三方组件及数据保留各自的许可，详见[第三方声明](THIRD_PARTY_NOTICES.md)和[运行环境清单](docs/runtime-packages.md)。
 
 ## 地图数据与许可
 

@@ -6,8 +6,8 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("RealRunUSB")]
 [assembly: System.Reflection.AssemblyProduct("RealRunUSB")]
-[assembly: System.Reflection.AssemblyVersion("2.0.2.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.0.2.0")]
+[assembly: System.Reflection.AssemblyVersion("2.0.3.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.0.3.0")]
 
 class RealRun {
     static bool HasWebView() {

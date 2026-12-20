@@ -4,21 +4,31 @@
 
 <h1 align="center">RealRunUSB</h1>
 
+<!-- badges:start -->
+<p align="center">
+  <a href="https://github.com/jhy354/RealRunUSB/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/jhy354/RealRunUSB?style=flat-square"></a>
+  <a href="https://github.com/jhy354/RealRunUSB/releases"><img alt="Release downloads" src="https://img.shields.io/github/downloads/jhy354/RealRunUSB/total?style=flat-square"></a>
+  <a href="https://github.com/jhy354/RealRunUSB/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/jhy354/RealRunUSB?style=flat-square"></a>
+  <a href="https://github.com/jhy354/RealRunUSB/commits/master/"><img alt="Last commit" src="https://img.shields.io/github/last-commit/jhy354/RealRunUSB?style=flat-square"></a>
+  <br>
+  <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-287745?style=flat-square"></a>
+  <a href="https://github.com/jhy354/RealRunUSB/releases/latest"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square"></a>
+  <a href="requirements.txt"><img alt="Python 3.11" src="https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square"></a>
+  <a href="#compatibility"><img alt="iOS 17.4 to 26.x, 27 experimental" src="https://img.shields.io/badge/iOS-17.4%E2%80%9326.x%20%7C%2027%20experimental-59636e?style=flat-square"></a>
+</p>
+<!-- badges:end -->
+
 **English** · [简体中文](README.zh-CN.md)
 
-**[Download for Windows x64 · v2.0.2](https://github.com/jhy354/RealRunUSB/releases/download/v2.0.2/RealRunUSB-Windows-x64-v2.0.2.zip)** · [All releases](https://github.com/jhy354/RealRunUSB/releases) · [Route index (Chinese)](docs/ROUTES.md)
+**[Download for Windows x64 · v2.0.3](https://github.com/jhy354/RealRunUSB/releases/download/v2.0.3/RealRunUSB-Windows-x64-v2.0.3.zip)** · [All releases](https://github.com/jhy354/RealRunUSB/releases) · [Route index (Chinese)](docs/ROUTES.md)
 
 RealRunUSB is a Windows desktop app for testing location-based features on an authorized iPhone or iPad over USB. Draw a route or choose a local preset, then simulate movement along the route. The app does not generate steps, cadence or accelerometer readings.
 
-## Choose a language
-
-At each launch, RealRunUSB checks the current user's Windows display language. Chinese locales open in Simplified Chinese. Other locales open in English. Use the selector in the startup notice or at the bottom of the sidebar to switch instantly. Your choice lasts for the current session. Draft routes and unsaved settings stay intact.
-
-Map labels, custom filenames and some system messages retain their original language.
+[Quick start](#quick-start) · [Compatibility](#compatibility) · [Routes](#routes) · [Run and restore](#running) · [Development](#development) · [License](#license)
 
 ## Quick start
 
-1. **Extract the entire ZIP** to a writable folder. Keep `RealRun.exe`, `app` and `runtime` together. Double-click `RealRun.exe`. The portable package includes Python.
+1. **Extract the entire ZIP** to a writable folder. Keep `RealRun.exe`, `app`, `runtime` and `sources` together. Double-click `RealRun.exe`. The portable package includes Python.
 2. **Read the startup notice** and choose **I understand, continue**. You can preview routes without connecting a device.
 3. **Connect one device** with a USB data cable. Unlock it and trust the computer when prompted. Open **Device checks**.
 4. **Prepare the device**. In **Device checks**, select **Enable Developer Mode**. The device may restart immediately and disconnect Personal Hotspot. If only the switch is revealed, open **Settings → Privacy & Security → Developer Mode** on the phone. Enable it, restart, unlock and confirm. Check again and select **Mount image** on the same page if needed.
@@ -27,11 +37,19 @@ Map labels, custom filenames and some system messages retain their original lang
 
 ![Peking University, Yanyuan Campus, Track 1 in the route editor](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/en/editor.png)
 
+## Choose a language
+
+At each launch, RealRunUSB checks the current user's Windows display language. Chinese locales open in Simplified Chinese. Other locales open in English. Use the selector in the startup notice or at the bottom of the sidebar to switch instantly. Your choice lasts for the current session. Draft routes and unsaved settings stay intact.
+
+Map labels, custom filenames and some system messages retain their original language.
+
 ## Responsible use
 
 Use only devices and apps you have permission to test. Follow local laws, school policies and service terms. Do not falsify workout or attendance records. Simulated positions can affect navigation, location sharing and other apps. Avoid relying on the test device for navigation. Inclusion in the route library does not imply permission to enter a site.
 
 ![Startup notice with a language selector and options to exit or continue](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/en/startup.png)
+
+<a id="compatibility"></a>
 
 ## Requirements and compatibility
 
@@ -69,6 +87,8 @@ Downloads start with jsDelivr. On a network or integrity failure, the app tries 
 **A download reaching 100% does not mean the image is mounted.** Wait for verification, signing when required, transfer and mounting. Confirm success in **Device checks**. Cancellation cannot undo completed device operations. If a Cryptex image is installed but unmounted, restart and unlock the device, then check again.
 
 The bundled `apple-root.pem` verifies the HTTPS connection to Apple's signing service. The app does not add it to the Windows certificate store.
+
+<a id="routes"></a>
 
 ## Find and manage routes
 
@@ -117,6 +137,8 @@ The map editor uses WGS-84. Files without a `crs` field default to BD-09 and are
 
 </details>
 
+<a id="running"></a>
+
 ## Lap progress and the finish
 
 ![Simulated three-lap finish waiting for a location reset](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/en/finish.png)
@@ -140,7 +162,7 @@ The map editor uses WGS-84. Files without a `crs` field default to BD-09 and are
 | Tunnel timeout | 30 s | Time allowed to establish the connection |
 | Manual tunnel | Off | Enable only for an existing RSD tunnel. Enter its address and a port from 1 to 65535. |
 
-Click **Save settings** to apply changes or **Discard changes** to restore saved values. The interface follows the Windows light or dark theme. Use the upper-left button to collapse the sidebar. The stop button remains accessible while a task is running.
+Click **Save settings** to apply changes or **Discard changes** to restore saved values. The interface follows the Windows light or dark theme. Use the upper-left button to collapse the sidebar. Use **Stop and restore** during a run or **Restore real location** after the final lap.
 
 ## Logs, privacy and recovery
 
@@ -148,6 +170,8 @@ Click **Save settings** to apply changes or **Discard changes** to restore saved
 - **Unexpected disconnect**. Reconnect and unlock the original device. If the recovery prompt appears, click **Restore location** and verify the result in Maps. Keep the recovery marker until restoration succeeds.
 - **Local data**. Settings are stored in `%LOCALAPPDATA%\RealRun\settings.json`. The neighboring `pending-clear` marker helps identify the original device. Back up custom routes before updating.
 - **Network requests**. Map providers receive tile requests for the current view. [Photon](https://github.com/komoot/photon) receives place queries. Developer image downloads and signing use the image host and Apple services.
+
+<a id="development"></a>
 
 ## Run from source
 
@@ -179,6 +203,16 @@ py -3.11 build_windows.py ..\RealRunUSB-Windows-x64-beta.2.zip ..\dist
 ```
 
 The script checks the archive digest, reuses only its runtime, compiles the launcher and includes both guides and their screenshots. It fetches the documentation icon from [READMEIMAGE](https://github.com/jhy354/READMEIMAGE) unless you pass `--images` with a folder containing `icon.png`. It prints the resulting ZIP path and SHA-256 digest.
+
+The builder also downloads [11 pinned dependency source archives](docs/source-archives.json) from PyPI, verifies each SHA-256 digest and stores them under `sources/`. For an offline build, supply the archives with `--sources` and the icon with `--images`.
+
+## Issues and contributions
+
+Search [existing issues](https://github.com/jhy354/RealRunUSB/issues) first. Include the release, Windows and iOS versions, reproduction steps, expected behavior and a short log excerpt. Remove device identifiers, personal paths and private locations. For route corrections, link to a verifiable map source. For code changes, describe what you tested and distinguish simulated results from physical device tests.
+
+## License
+
+RealRunUSB project code is available under the [GNU General Public License, version 3 or any later version](LICENSE) (`GPL-3.0-or-later`), without warranty. See the [matching project source](https://github.com/jhy354/RealRunUSB/tree/v2.0.3) or the portable package’s `app/` and `sources/` directories. Third-party components and data retain their own terms. See [third-party notices](THIRD_PARTY_NOTICES.md) and the [runtime inventory](docs/runtime-packages.md).
 
 ## Map credits
 

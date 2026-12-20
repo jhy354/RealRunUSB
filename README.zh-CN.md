@@ -24,7 +24,11 @@
 
 RealRunUSB 是一款 Windows 桌面定位测试工具。它通过 USB 连接已授权的 iPhone 或 iPad，使用开发者服务沿指定路线模拟位置。程序不生成步数、步频或加速度计数据。请仅在获得授权的设备和应用中使用。
 
-[快速开始](#quick-start) · [兼容性](#compatibility) · [路线库](#routes) · [运行与恢复](#running) · [开发](#development) · [许可证](#license)
+![搜索北大燕园路线、运行三圈、停在终点并请求恢复定位](https://raw.githubusercontent.com/jhy354/READMEIMAGE/0002d667d00cbf8405f5f5174a921950f2086459/RealRunUSB/demo-zh.gif)
+
+*界面实录 · 设备状态和跑圈进度为加速模拟数据。*
+
+[快速开始](#quick-start) · [功能对比](#comparison) · [兼容性](#compatibility) · [路线库](#routes) · [运行与恢复](#running) · [开发](#development) · [许可证](#license)
 
 <a id="quick-start"></a>
 
@@ -37,7 +41,28 @@ RealRunUSB 是一款 Windows 桌面定位测试工具。它通过 USB 连接已�
 5. **选择路线和圈数**　在「路线绘制」右上角输入 `北大 燕园 1` 并按 Enter，或在地图上点击至少两个不同位置。核对路线和目标圈数后点击「开始运行」。
 6. **恢复定位**　跑完后程序会停在终点，保持模拟位置。点击进度条下方的「恢复实际定位」，在手机地图中确认实际位置后再拔线。中途结束请点击顶部「停止并恢复」。
 
+<details>
+<summary>展开查看路线编辑器静态截图</summary>
+
 ![浅色界面中载入北京大学燕园校区路线，右侧显示单圈距离、坐标和运行参数](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/zh/editor.png)
+
+</details>
+
+<a id="comparison"></a>
+
+## 同类工具功能对比
+
+如果要在 Windows 上反复测试同一条闭合路线，可以用 RealRunUSB 设定圈数，跑完后保留终点位置供检查。下表按各项目公开的使用说明整理，项目名称链接到原文。
+
+| 功能 | RealRunUSB | [iFakeLocation](https://github.com/master131/iFakeLocation#how-to-use) | [LocationSimulator](https://github.com/Schlaubischlump/LocationSimulator#features) |
+| --- | --- | --- | --- |
+| 桌面平台 | Windows x64 | Windows、macOS、Ubuntu | macOS |
+| 地图操作 | 搜索地点，点击多个点绘制闭合路线，也可用截图标定 | 搜索地点或双击地图放置单个标记 | 搜索地点或长按地图设置位置 |
+| 移动控制 | 沿路线自动移动，可调速度和每圈配速浮动 | 使用说明以固定位置为主 | 方向键移动或导航到目的地，可选步行、骑行、驾车或自定速度 |
+| 圈数与终点 | 指定圈数或无限循环，跑完停在终点，手动恢复 | 文档未说明计圈功能 | 文档未说明计圈功能 |
+| 开发者镜像 | 自动换源下载、SHA-256 校验、显示挂载进度 | 自动获取，也可手动放入版本目录 | 自动尝试下载，也可从 Xcode 复制或链接文件 |
+
+仅对比文档列出的操作方式，未在相同设备上进行兼容性或性能测试。
 
 ## 界面语言
 
@@ -228,3 +253,7 @@ RealRunUSB 的项目代码采用 [GNU GPL 第 3 版或任何后续版本](LICENS
 ## 地图数据与许可
 
 地图及相关路线数据来自 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。OSM 衍生路线数据库按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供，详见[来源索引](docs/ROUTES.md)和[路线文件](routes/)。请遵守[底图使用政策](https://operations.osmfoundation.org/policies/tiles/)。备用底图由 [terrestris](https://www.terrestris.de/en/openstreetmap-wms/) 提供。地图组件使用 [Leaflet](leaflet/LICENSE)。
+
+## Star 趋势
+
+[![RealRunUSB 的 GitHub Star 数量随时间变化](https://api.star-history.com/svg?repos=jhy354/RealRunUSB&type=Date)](https://www.star-history.com/#jhy354/RealRunUSB&Date)

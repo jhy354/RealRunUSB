@@ -24,7 +24,11 @@
 
 RealRunUSB is a Windows desktop app for testing location-based features on an authorized iPhone or iPad over USB. Draw a route or choose a local preset, then simulate movement along the route. The app does not generate steps, cadence or accelerometer readings.
 
-[Quick start](#quick-start) · [Compatibility](#compatibility) · [Routes](#routes) · [Run and restore](#running) · [Development](#development) · [License](#license)
+![Find a PKU route, run three laps, hold at the finish and request a location reset](https://raw.githubusercontent.com/jhy354/READMEIMAGE/0002d667d00cbf8405f5f5174a921950f2086459/RealRunUSB/demo-en.gif)
+
+*Recorded in the app with simulated device status and accelerated lap progress.*
+
+[Quick start](#quick-start) · [Compare tools](#comparison) · [Compatibility](#compatibility) · [Routes](#routes) · [Run and restore](#running) · [Development](#development) · [License](#license)
 
 ## Quick start
 
@@ -35,7 +39,28 @@ RealRunUSB is a Windows desktop app for testing location-based features on an au
 5. **Choose a route and lap count**. In **Routes**, enter `PKU Yanyuan 1` in the upper-right search box and press Enter, or click at least two distinct points on the map. Review the route and target laps, then select **Start**.
 6. **Restore your location**. The simulation stays at the finish after the last lap. Select **Restore real location** below the progress bar and check Maps on the phone before unplugging. To finish early, select **Stop and restore** at the top.
 
+<details>
+<summary>View a still screenshot of the route editor</summary>
+
 ![Peking University, Yanyuan Campus, Track 1 in the route editor](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/en/editor.png)
+
+</details>
+
+<a id="comparison"></a>
+
+## Compare iOS location tools
+
+For repeatable tests on a closed route, RealRunUSB lets you choose a lap count and inspect the final position before restoring GPS. The project links below point to the guides used for this comparison.
+
+| Feature | RealRunUSB | [iFakeLocation](https://github.com/master131/iFakeLocation#how-to-use) | [LocationSimulator](https://github.com/Schlaubischlump/LocationSimulator#features) |
+| --- | --- | --- | --- |
+| Desktop OS | Windows x64 | Windows, macOS, Ubuntu | macOS |
+| Map input | Search and click multiple points to draw a loop, or calibrate a screenshot | Search or double-click to place a pin | Search or long-click to set a location |
+| Movement | Follow a route at a configurable speed with optional pace variation per lap | The guide focuses on a fixed location | Use arrow keys or navigate to a destination at walking, cycling, driving or custom speeds |
+| Laps and finish | Set a target or loop indefinitely. Hold at the finish until you request a reset. | Lap counting is undocumented | Lap counting is undocumented |
+| Developer images | Mirror fallback, SHA-256 verification and mount progress | Automatic retrieval or manual version folders | Automatic download attempt or files copied or linked from Xcode |
+
+This comparison covers documented workflows. We have not benchmarked performance or compatibility on identical hardware.
 
 ## Choose a language
 
@@ -217,3 +242,7 @@ RealRunUSB project code is available under the [GNU General Public License, vers
 ## Map credits
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The derived route database is available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [route sources](docs/ROUTES.md), [route files](routes/) and the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). Backup tiles are provided by [terrestris](https://www.terrestris.de/en/openstreetmap-wms/). See the [Leaflet license](leaflet/LICENSE).
+
+## Star History
+
+[![GitHub stars for RealRunUSB over time](https://api.star-history.com/svg?repos=jhy354/RealRunUSB&type=Date)](https://www.star-history.com/#jhy354/RealRunUSB&Date)

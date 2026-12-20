@@ -6,7 +6,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-**[Download for Windows x64 · v2.0.1](https://github.com/jhy354/RealRunUSB/releases/download/v2.0.1/RealRunUSB-Windows-x64-v2.0.1.zip)** · [All releases](https://github.com/jhy354/RealRunUSB/releases) · [Route index (Chinese)](docs/ROUTES.md)
+**[Download for Windows x64 · v2.0.2](https://github.com/jhy354/RealRunUSB/releases/download/v2.0.2/RealRunUSB-Windows-x64-v2.0.2.zip)** · [All releases](https://github.com/jhy354/RealRunUSB/releases) · [Route index (Chinese)](docs/ROUTES.md)
 
 RealRunUSB is a Windows desktop app for testing location-based features on an authorized iPhone or iPad over USB. Draw a route or choose a local preset, then simulate movement along the route. The app does not generate steps, cadence or accelerometer readings.
 
@@ -21,17 +21,17 @@ Map labels, custom filenames and some system messages retain their original lang
 1. **Extract the entire ZIP** to a writable folder. Keep `RealRun.exe`, `app` and `runtime` together. Double-click `RealRun.exe`. The portable package includes Python.
 2. **Read the startup notice** and choose **I understand, continue**. You can preview routes without connecting a device.
 3. **Connect one device** with a USB data cable. Unlock it and trust the computer when prompted. Open **Device checks**.
-4. **Prepare the device**. Enable Developer Mode if needed. If the developer image is missing, click **Mount image** and keep the device unlocked. Check the result before starting.
-5. **Choose a route**. In **Routes**, enter `PKU Yanyuan 1` in the upper-right search box and press Enter. Alternatively, click at least two different points on the map. Review the route and settings, then click **Start**.
-6. **Finish the test**. Click **Stop and restore**, wait for the task to finish and confirm the actual location in Maps before disconnecting.
+4. **Prepare the device**. In **Device checks**, select **Enable Developer Mode**. The device may restart immediately and disconnect Personal Hotspot. If only the switch is revealed, open **Settings → Privacy & Security → Developer Mode** on the phone. Enable it, restart, unlock and confirm. Check again and select **Mount image** on the same page if needed.
+5. **Choose a route and lap count**. In **Routes**, enter `PKU Yanyuan 1` in the upper-right search box and press Enter, or click at least two distinct points on the map. Review the route and target laps, then select **Start**.
+6. **Restore your location**. The simulation stays at the finish after the last lap. Select **Restore real location** below the progress bar and check Maps on the phone before unplugging. To finish early, select **Stop and restore** at the top.
 
-![Peking University, Yanyuan Campus, Track 1 in the route editor](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f3aa06584b3abe732a2d53cbc78e9e844054e8c5/RealRunUSB/v2.0.1/en/editor.png)
+![Peking University, Yanyuan Campus, Track 1 in the route editor](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/en/editor.png)
 
 ## Responsible use
 
 Use only devices and apps you have permission to test. Follow local laws, school policies and service terms. Do not falsify workout or attendance records. Simulated positions can affect navigation, location sharing and other apps. Avoid relying on the test device for navigation. Inclusion in the route library does not imply permission to enter a site.
 
-![Startup notice with a language selector and options to exit or continue](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f3aa06584b3abe732a2d53cbc78e9e844054e8c5/RealRunUSB/v2.0.1/en/startup.png)
+![Startup notice with a language selector and options to exit or continue](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/en/startup.png)
 
 ## Requirements and compatibility
 
@@ -45,7 +45,7 @@ Use only devices and apps you have permission to test. Follow local laws, school
 
 ### Device checks
 
-![Example device checks using simulated results with no device connected](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f3aa06584b3abe732a2d53cbc78e9e844054e8c5/RealRunUSB/v2.0.1/en/checks.png)
+![Example device checks using simulated results with no device connected](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/en/checks.png)
 
 Green means passed. Red indicates a problem. Gray means the check is pending, unavailable or optional. The dot at the bottom of the sidebar reports device readiness. Hover over it in the collapsed sidebar to see the status.
 
@@ -64,13 +64,15 @@ A developer image enables the debugging services used for location testing. Real
 
 The app selects [pinned image files](https://github.com/doronz88/DeveloperDiskImage/tree/a9ae4c1c47105d195d860badf04c0e2a835b99d8/PersonalizedImages) by OS version. It checks file sizes and SHA-256 digests before reusing cached files. Each image type has a separate cache.
 
+Downloads start with jsDelivr. On a network or integrity failure, the app tries GitHub Raw and jsDelivr Fastly, then prioritizes the working source. The panel below the buttons shows the source and progress. These are third-party mirrors and availability varies by network.
+
 **A download reaching 100% does not mean the image is mounted.** Wait for verification, signing when required, transfer and mounting. Confirm success in **Device checks**. Cancellation cannot undo completed device operations. If a Cryptex image is installed but unmounted, restart and unlock the device, then check again.
 
 The bundled `apple-root.pem` verifies the HTTPS connection to Apple's signing service. The app does not add it to the Windows certificate store.
 
 ## Find and manage routes
 
-![Searching for PKU in dark mode with campus names, track numbers and source labels](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f3aa06584b3abe732a2d53cbc78e9e844054e8c5/RealRunUSB/v2.0.1/en/search.png)
+![Searching for PKU in dark mode with campus names, track numbers and source labels](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/en/search.png)
 
 Search local files and English preset names in either language. Separate terms with spaces to require all of them. Local route queries stay on your computer. The separate **Find place** button searches the map.
 
@@ -115,9 +117,18 @@ The map editor uses WGS-84. Files without a `crs` field default to BD-09 and are
 
 </details>
 
+## Lap progress and the finish
+
+![Simulated three-lap finish waiting for a location reset](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/en/finish.png)
+
+- **Target laps**. Enter a whole number from 0 to 9999 above **Start**. The default is one lap. Enter 0 to loop until stopped. This control applies directly to the run without saving settings.
+- **During a run**. Timing starts with the first successful location update. The panel shows elapsed time and the speed selected for this lap. The bar tracks the whole run, or the current lap in unlimited mode.
+- **At the finish**. The loop returns to the starting point. Progress stays at 100% and the timer freezes. Keep the app open and USB connected until you select **Restore real location**. The screenshot shows a simulated three-lap finish.
+- **Verify in Maps**. The reset command does not confirm an actual GPS fix. If the position still looks simulated, connect only the original device and select **Restore real location** again without starting another run. After an interruption, use the recovery prompt if shown.
+
 ## Settings
 
-![Settings with RSD fields disabled until Manual tunnel is selected](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f3aa06584b3abe732a2d53cbc78e9e844054e8c5/RealRunUSB/v2.0.1/en/settings.png)
+![Settings with RSD fields disabled until Manual tunnel is selected](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/en/settings.png)
 
 | Setting | Default | Meaning |
 | --- | ---: | --- |

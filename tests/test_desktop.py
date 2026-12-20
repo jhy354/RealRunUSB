@@ -132,6 +132,8 @@ class Downloads(unittest.TestCase):
         self.assertTrue(any(c.args[1:] == (2, 4) for c in self.report.call_args_list))
         self.fetch()
         self.assertEqual(get.call_count, 2)
+        self.assertIn("cdn.jsdelivr.net/gh/", get.call_args_list[0].args[0])
+        self.assertIn("raw.githubusercontent.com/", get.call_args_list[1].args[0])
         self.assertEqual((self.folder/"image").read_bytes(), b"data")
 
     @patch("image_mount.requests.get")
@@ -171,7 +173,7 @@ class Lifecycle(unittest.IsolatedAsyncioTestCase):
             p.start()
             self.addCleanup(p.stop)
 
-    @patch("simulation.LocationSimulator.run_forever")
+    @patch("simulation.LocationSimulator.run_laps")
     async def test_cancel(self, run):
         entered = asyncio.Event()
 
@@ -187,8 +189,68 @@ class Lifecycle(unittest.IsolatedAsyncioTestCase):
         task.cancel()
         with self.assertRaises(asyncio.CancelledError):
             await task
-        channel.clear.assert_awaited_once()
+        self.assertEqual(channel.clear.await_count, 2)
         self.assertFalse(self.marker.exists())
+
+    async def test_lap_goal_holds_until_release(self):
+        api, channel = Desktop(), AsyncMock()
+        route = [dict(lat=30, lng=110), dict(lat=30.000001, lng=110)]
+        cfg = Config(laps=2, dt=0.02, speed_variation=0, route_deviation=0)
+        api._loop = asyncio.get_running_loop()
+        task = asyncio.create_task(api._stream("run", route, cfg, channel, "phone"))
+        async with asyncio.timeout(3):
+            while not api.status()["holding"]:
+                await asyncio.sleep(.01)
+        channel.clear.assert_not_awaited()
+        self.assertTrue(self.marker.exists())
+        stats = api.status()["run_stats"]
+        self.assertEqual((stats["lap"], stats["target"], stats["fraction"]), (2, 2, 1))
+        self.assertGreater(stats["elapsed"], 0)
+        self.assertEqual(stats, api.status()["run_stats"])
+        self.assertEqual(channel.set.await_count, 5)
+        channel.set.assert_awaited_with(30, 110)
+        api.release_location()
+        await asyncio.wait_for(task, 5)
+        self.assertFalse(api.status()["holding"])
+        self.assertEqual(channel.clear.await_count, 2)
+        self.assertFalse(self.marker.exists())
+
+    @patch("simulation.LocationSimulator.run_laps")
+    async def test_exit_while_holding_keeps_recovery(self, run):
+        api, channel = Desktop(), AsyncMock()
+        task = asyncio.create_task(api._stream("run", [], Config(), channel, "phone"))
+        await asyncio.sleep(0)
+        self.assertTrue(api.status()["holding"])
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await task
+        self.assertTrue(self.marker.exists())
+        channel.clear.assert_not_awaited()
+        self.assertFalse(api.status()["holding"])
+
+    def test_lap_limits(self):
+        for n in (0, 1, 9999):
+            self.assertEqual(settings(asdict(Config(laps=n))).laps, n)
+        for n in (-1, 0.5, 10000, True):
+            with self.assertRaises(ValueError):
+                settings(asdict(Config(laps=n)))
+
+    async def test_manual_reset_without_pending_marker(self):
+        api, channel, probe = Desktop(), AsyncMock(), AsyncMock()
+        channel.clear.side_effect = [TimeoutError(), None]
+        await api._stream("reset", [], Config(), channel, "phone", probe)
+        self.assertEqual(channel.clear.await_count, 2)
+        probe.assert_awaited_once()
+        channel.set.assert_not_called()
+        self.assertFalse(self.marker.exists())
+
+    async def test_lost_connection_after_clear(self):
+        api, channel = Desktop(), AsyncMock()
+        with self.assertRaises(ConnectionError):
+            await api._stream("reset", [], Config(), channel, "phone", AsyncMock(side_effect=ConnectionError))
+        self.assertTrue(self.marker.exists())
+        with self.assertRaises(RuntimeError):
+            await api._stream("reset", [], Config(), channel, "other")
 
     async def test_failed_clear_and_recovery(self):
         self.marker.write_text("phone")
@@ -219,3 +281,44 @@ class Lifecycle(unittest.IsolatedAsyncioTestCase):
         await ddi.mount(MagicMock(), threading.Event())
         service.mount.assert_awaited_once_with(1, 2, 3)
         self.assertEqual(service.is_image_mounted.await_count, 2)
+
+
+class DeveloperMode(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.devices = self.enterContext(patch("checks.list_devices", return_value=[USB]))
+        self.connect = self.enterContext(patch("checks.create_using_usbmux"))
+        self.phone = self.connect.return_value.__aenter__.return_value
+        self.phone.paired = True
+        self.phone.get_developer_mode_status.return_value = False
+        self.service = self.enterContext(patch("pymobiledevice3.services.amfi.AmfiService", autospec=True)).return_value
+
+    async def test_no_unique_device(self):
+        for devices in ([], [USB, USB]):
+            self.devices.return_value = devices
+            with self.assertRaises(RuntimeError):
+                await checks.request_developer_mode()
+        self.connect.assert_not_called()
+
+    async def test_trust_required(self):
+        self.phone.paired = False
+        with self.assertRaises(RuntimeError):
+            await checks.request_developer_mode()
+        self.assertFalse(self.connect.call_args.kwargs["autopair"])
+        self.service.enable_developer_mode.assert_not_called()
+
+    async def test_enabled(self):
+        self.phone.get_developer_mode_status.return_value = True
+        self.assertIn("已开启", await checks.request_developer_mode())
+        self.service.enable_developer_mode.assert_not_called()
+
+    async def test_request(self):
+        app = Desktop()
+        await app._execute("developer", Config(), {}, [])
+        self.assertIn("请求已发送", app.status()["developer_result"])
+        self.service.enable_developer_mode.assert_awaited_once_with(enable_post_restart=False)
+
+    async def test_passcode(self):
+        from pymobiledevice3.exceptions import DeviceHasPasscodeSetError
+        self.service.enable_developer_mode.side_effect = DeviceHasPasscodeSetError()
+        self.assertIn("隐私与安全性", await checks.request_developer_mode())
+        self.service.reveal_developer_mode_option_in_ui.assert_awaited_once()

@@ -49,21 +49,26 @@ def valid(path, size, digest):
 def fetch(folder, report, cancel, *, cryptex=False):
     files = CRYPTEX_FILES if cryptex else FILES
     base = BASE.replace("_Personalized/", "_Cryptex/") if cryptex else BASE
+    cdn = base.replace("raw.githubusercontent.com/doronz88/DeveloperDiskImage/",
+                       "cdn.jsdelivr.net/gh/doronz88/DeveloperDiskImage@")
+    sources = [("jsDelivr", cdn), ("GitHub Raw", base),
+               ("jsDelivr Fastly", cdn.replace("cdn.jsdelivr.net", "fastly.jsdelivr.net"))]
     folder.mkdir(parents=True, exist_ok=True)
     missing = [n for n, spec in files.items() if not valid(folder/n, *spec)]
     total = sum(files[n][0] for n in missing)
     done = 0
     for name in missing:
-        url = base + ("Image.dmg.trustcache" if name == "Image.trustcache" else name)
+        remote = "Image.dmg.trustcache" if name == "Image.trustcache" else name
         size, digest = files[name]
-        for attempt in range(3):
+        for attempt, (source, prefix) in enumerate(sources):
             if cancel.is_set():
                 raise asyncio.CancelledError
-            report(f"下载 {name} · 第 {attempt+1} 次", done, total)
+            phase = f"下载 {name} · {source}"
+            report(phase, done, total)
             try:
                 with tempfile.TemporaryDirectory(dir=folder) as tmp:
                     part = Path(tmp)/name
-                    with requests.get(url, stream=True, timeout=(6, 12)) as response:
+                    with requests.get(prefix + remote, stream=True, timeout=(6, 12)) as response:
                         response.raise_for_status()
                         with part.open("wb") as out:
                             for block in response.iter_content(65536):
@@ -72,16 +77,16 @@ def fetch(folder, report, cancel, *, cryptex=False):
                                 if out.tell()+len(block) > size:
                                     raise ValueError("文件大小异常")
                                 out.write(block)
-                                report(f"下载 {name}", done+out.tell(), total)
+                                report(phase, done+out.tell(), total)
                     if not valid(part, size, digest):
                         raise ValueError("完整性校验失败")
                     part.replace(folder/name)
+                sources.insert(0, sources.pop(attempt))
                 done += size
                 break
             except (requests.RequestException, ValueError) as exc:
-                if attempt == 2:
+                if attempt + 1 == len(sources):
                     raise RuntimeError(f"{name} 下载失败，请检查网络后重试 · {exc}") from exc
-                cancel.wait(attempt+1)
     if missing:
         report("镜像校验通过", total, total)
     else:

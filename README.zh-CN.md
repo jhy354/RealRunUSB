@@ -6,7 +6,7 @@
 
 [English](README.md) · **简体中文**
 
-**[下载 Windows x64 便携版 · v2.0.1](https://github.com/jhy354/RealRunUSB/releases/download/v2.0.1/RealRunUSB-Windows-x64-v2.0.1.zip)**　·　[历史版本](https://github.com/jhy354/RealRunUSB/releases)　·　[校园路线索引](docs/ROUTES.md)
+**[下载 Windows x64 便携版 · v2.0.2](https://github.com/jhy354/RealRunUSB/releases/download/v2.0.2/RealRunUSB-Windows-x64-v2.0.2.zip)**　·　[历史版本](https://github.com/jhy354/RealRunUSB/releases)　·　[校园路线索引](docs/ROUTES.md)
 
 RealRunUSB 是一款 Windows 桌面定位测试工具。它通过 USB 连接已授权的 iPhone 或 iPad，使用开发者服务沿指定路线模拟位置。程序不生成步数、步频或加速度计数据。请仅在获得授权的设备和应用中使用。
 
@@ -19,17 +19,17 @@ RealRunUSB 是一款 Windows 桌面定位测试工具。它通过 USB 连接已�
 1. **启动**　完整解压便携包，在可写目录中双击 `RealRun.exe`。保留同级的 `app` 和 `runtime` 文件夹。便携版已内置 Python，通常无需管理员权限。
 2. **阅读声明**　每次启动都会弹出免责声明。点击「我已了解，继续」进入主界面，或点击「退出程序」关闭。只预览路线时可以先不连接设备。
 3. **连接手机**　使用支持数据传输的 USB 线连接一台设备。解锁手机，按系统提示信任电脑。打开「连接检查」，逐项查看结果。
-4. **准备开发环境**　按提示开启开发者模式。若检查显示镜像未挂载，保持联网和手机解锁，点击左下角「挂载镜像」。完成后重新检查。
-5. **选择路线**　在「路线绘制」右上角输入 `北大 燕园 1`，按 Enter 载入。也可以在地图上点击至少两个不同位置自行绘制。核对路径、距离和参数后点击「开始运行」。
-6. **停止并确认**　点击顶部「停止并恢复」，等待任务结束。打开手机地图确认已恢复真实定位，再断开连接。
+4. **准备设备**　在「连接检查」中点击「开启开发者模式」。设备可能立即重启并中断热点。若只能显示开关，请到手机「设置 → 隐私与安全性 → 开发者模式」开启，按提示重启、解锁并确认。重新检查后，若镜像未挂载，点击同一页的「挂载镜像」。
+5. **选择路线和圈数**　在「路线绘制」右上角输入 `北大 燕园 1` 并按 Enter，或在地图上点击至少两个不同位置。核对路线和目标圈数后点击「开始运行」。
+6. **恢复定位**　跑完后程序会停在终点，保持模拟位置。点击进度条下方的「恢复实际定位」，在手机地图中确认实际位置后再拔线。中途结束请点击顶部「停止并恢复」。
 
-![浅色界面中载入北京大学燕园校区路线，右侧显示单圈距离、坐标和运行参数](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f3aa06584b3abe732a2d53cbc78e9e844054e8c5/RealRunUSB/v2.0.1/zh/editor.png)
+![浅色界面中载入北京大学燕园校区路线，右侧显示单圈距离、坐标和运行参数](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/zh/editor.png)
 
 ## 使用范围与风险
 
 模拟位置可能影响地图、位置共享和其他依赖系统定位的应用。测试期间不要依赖该设备导航。请遵守学校规定、应用服务条款及所在地法律，勿用于伪造运动记录或考勤。预设路线只用于测试，不表示场地可以进入或对外开放。
 
-![每次启动均显示的免责声明，提供退出和继续两个选项](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f3aa06584b3abe732a2d53cbc78e9e844054e8c5/RealRunUSB/v2.0.1/zh/startup.png)
+![每次启动均显示的免责声明，提供退出和继续两个选项](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/zh/startup.png)
 
 ## 设备与系统要求
 
@@ -43,7 +43,7 @@ RealRunUSB 是一款 Windows 桌面定位测试工具。它通过 USB 连接已�
 
 ### 如何看连接检查
 
-![未连接设备时的检查页面，使用模拟检查结果演示各项状态](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f3aa06584b3abe732a2d53cbc78e9e844054e8c5/RealRunUSB/v2.0.1/zh/checks.png)
+![未连接设备时的检查页面，使用模拟检查结果演示各项状态](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/zh/checks.png)
 
 图中使用模拟的未连接状态。绿色表示通过，红色表示未通过，灰色短横表示未确认或该项无需操作。左下角指示灯只反映设备准备情况，收起侧栏后悬停可查看文字。
 
@@ -61,13 +61,14 @@ RealRunUSB 是一款 Windows 桌面定位测试工具。它通过 USB 连接已�
 开发者镜像用于启用设备上的开发调试服务。程序通过 [pymobiledevice3](https://github.com/doronz88/pymobiledevice3) 建立用户态隧道，连接定位模拟服务，再按设定间隔发送路线坐标。
 
 - 程序根据系统版本选取[固定版本的镜像文件](https://github.com/doronz88/DeveloperDiskImage/tree/a9ae4c1c47105d195d860badf04c0e2a835b99d8/PersonalizedImages)，按大小和 SHA-256 校验，复用有效缓存。两种镜像分开存放。
+- 下载默认使用 jsDelivr。连接失败或校验不符时，程序会尝试 GitHub Raw 和 jsDelivr Fastly，并优先复用可用的源。按钮下方显示当前来源和进度。镜像由第三方仓库分发，网络可用性因地区而异。
 - **下载达到 100% 后请继续等待。** 程序还需要校验、按需请求 Apple 签名、传输和挂载，最后重新读取设备状态。以「连接检查」结果为准。
 - 取消挂载不能撤销设备已执行的操作。中断后请重新检查。若 Cryptex 已安装但没有挂载，先重启设备并解锁，再重新检查。
 - 随包的 `apple-root.pem` 用于验证 Apple 签名服务的 HTTPS 连接，程序不会将它导入 Windows 系统证书库。
 
 ## 搜索与管理路线
 
-![深色模式下搜索北京大学，结果按校区和操场编号区分，右侧标注数据来源](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f3aa06584b3abe732a2d53cbc78e9e844054e8c5/RealRunUSB/v2.0.1/zh/search.png)
+![深色模式下搜索北京大学，结果按校区和操场编号区分，右侧标注数据来源](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/zh/search.png)
 
 在右上角「搜索路线」中输入学校、校区或操场编号。关键词以空格分隔，结果须同时包含所有关键词。搜索在本地匹配路线文件名和内置英文名称，支持「北大」和「PKU」等别名，不向地图服务发送关键词。
 
@@ -112,9 +113,18 @@ RealRunUSB 是一款 Windows 桌面定位测试工具。它通过 USB 连接已�
 
 </details>
 
+## 圈数、进度与终点停留
+
+![三圈完成后等待恢复定位的界面，使用模拟数据](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/zh/finish.png)
+
+- **目标圈数**　在「开始运行」上方输入 0 至 9999 的整数，默认 1 圈。输入 0 可持续循环，直到手动停止。圈数随本次界面操作设置，无需保存参数。
+- **运行中**　进度条下方显示已用时间和本圈设定速度。计时从首个位置发送成功开始。有限圈数显示全程进度，无限循环显示单圈进度。
+- **到达终点**　路线闭合，最后一圈回到起点后进度为 100%，计时冻结。保持程序打开和 USB 连接，点击「恢复实际定位」才会结束模拟。图中为模拟的三圈完成状态。
+- **核实位置**　恢复指令没有 GPS 回执，请打开手机地图核对。若仍停留在终点，可只连接原设备，再点「恢复实际定位」，无需重跑路线。异常退出后若有恢复提示，请先恢复原设备定位。
+
 ## 运行参数
 
-![参数设置页面，手动隧道未勾选时 RSD 地址和端口不可编辑](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f3aa06584b3abe732a2d53cbc78e9e844054e8c5/RealRunUSB/v2.0.1/zh/settings.png)
+![参数设置页面，手动隧道未勾选时 RSD 地址和端口不可编辑](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/zh/settings.png)
 
 | 参数 | 默认值 | 说明 |
 | --- | ---: | --- |

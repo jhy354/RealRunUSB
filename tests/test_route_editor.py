@@ -30,6 +30,80 @@ class RouteEditorTests(unittest.TestCase):
         self.page.set_default_timeout(5000)
         self.page.goto((ROOT / "route_editor.html").as_uri())
 
+    def test_live_laps(self):
+        self.serve_desktop()
+        page = self.page
+        page.evaluate("""() => {
+          window.snapshot = {busy:false,lines:[]};
+          window.pywebview = {api:{
+            preferences: async () => ({manual:true}), list_routes: async () => ["test.txt"],
+            open_route: async () => [{lng:116,lat:40},{lng:116.002,lat:40}],
+            status: async () => snapshot,
+            release_location: async () => Object.assign(snapshot,{busy:false,holding:false,state:"已完成"}),
+            detect: async () => ({"USB 通信":{ok:true},"设备数量":{ok:false}}),
+            usb_changed: async () => false,
+            start: async (action,params) => {
+              window.snapshot = {action,busy:true,state:"运行中",lines:[],
+                run_stats:{lap:2,target:params.laps,fraction:0.5,elapsed:3661,speed:3.3}};
+            }
+          }};
+          window.dispatchEvent(new Event("pywebviewready"));
+        }""")
+        page.click("#accept")
+        page.fill("#routeSearch","test")
+        page.press("#routeSearch","Enter")
+        page.wait_for_function("!el('save').disabled")
+        page.fill("#lapTarget","3")
+        page.click("#go")
+        page.wait_for_function("el('runBar').value === 0.5")
+        self.assertEqual(page.inner_text("#runLaps"), "2 / 3")
+        self.assertEqual(page.inner_text("#runTime"), "01:01:01")
+        self.assertTrue(page.is_disabled("#lapTarget"))
+        page.evaluate("Object.assign(snapshot.run_stats,{lap:3,fraction:1}); Object.assign(snapshot,{holding:true,state:'已停在终点'})")
+        page.wait_for_selector("#runResult")
+        self.assertEqual(page.inner_text("#runPercent"), "100%")
+        self.assertIn("已停在终点",page.inner_text("#runResult"))
+        self.assertTrue(page.is_hidden("#stop"))
+        page.click("#resetLocation")
+        page.wait_for_function("!el('lapTarget').disabled")
+        page.fill("#lapTarget","0")
+        page.click("#go")
+        page.wait_for_function("el('runBar').value === 0.5")
+        self.assertEqual(page.inner_text("#runLaps"), "2 / ∞")
+
+    def test_developer_mode_confirmation(self):
+        self.serve_desktop()
+        page = self.page
+        page.evaluate("""() => {
+          window.requests = [];
+          window.pywebview = {api:{
+            preferences: async () => ({}), list_routes: async () => [],
+            status: async () => ({busy:false,lines:[]}),
+            detect: async () => ({"USB 通信":{ok:true},"设备数量":{ok:false}}),
+            usb_changed: async () => false,
+            start: async action => window.requests.push(action)
+          }};
+          window.dispatchEvent(new Event("pywebviewready"));
+        }""")
+        page.click("#accept")
+        page.click("#detect")
+        self.assertEqual(page.locator("#deviceActions button svg").count(), 3)
+        self.assertEqual(page.locator("#deviceActions + #transfer").count(), 1)
+        self.assertEqual(page.locator("#sidebar #mount").count(), 0)
+        page.once("dialog", lambda dialog: dialog.dismiss())
+        page.click("#developer")
+        self.assertEqual(page.evaluate("window.requests"), [])
+        page.once("dialog", lambda dialog: dialog.accept())
+        page.click("#developer")
+        self.assertEqual(page.evaluate("window.requests"), ["developer"])
+        page.click("#mount")
+        self.assertEqual(page.evaluate("window.requests"), ["developer", "mount"])
+
+        page.click("#routes")
+        page.once("dialog", lambda dialog: dialog.accept())
+        page.click("#resetLocation")
+        self.assertEqual(page.evaluate("window.requests"), ["developer", "mount", "reset"])
+
     def test_download_and_load(self):
         self.page.fill("#points", "116.31,40.016\n\n116.312，40.015")
         with self.page.expect_download() as download:

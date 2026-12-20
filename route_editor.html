@@ -47,7 +47,7 @@
     background:#3485ff; border-radius:4px;
   }
   #sidebar #fold { margin:12px 0 14px; font:600 18px "Segoe UI",sans-serif }
-  #sidebar #mount { margin-top:auto }
+
   #device { border-top:1px solid #36363b; padding:15px 0 0 14px; margin:8px 4px 0;
             font-size:13px; color:#c3c8d5; display:flex; align-items:center; gap:12px }
   #device::before { content:""; width:9px; height:9px; border-radius:50%; background:#949aad }
@@ -61,7 +61,11 @@
   #modes button[aria-pressed=true] { background:var(--panel); color:var(--blue); box-shadow:0 1px 3px #0001 }
   #stop { margin-left:auto; padding:7px 14px }
   #notice:empty { display:none }
-  #transfer { margin-bottom:12px }
+  #deviceActions { display:flex; flex-wrap:wrap; gap:10px; margin:20px 0 12px }
+  #deviceActions button { display:inline-flex; align-items:center; gap:8px; padding:9px 14px }
+  #deviceActions svg { width:18px; height:18px; fill:none; stroke:currentColor;
+                       stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+  #transfer { margin-bottom:12px; overflow-wrap:anywhere }
   #report p { border-bottom:1px solid var(--line); overflow-wrap:anywhere }
   #settings,#checks,#history { padding:24px }
   #options { max-width:800px }
@@ -86,6 +90,13 @@
   #points { resize:vertical }
   #stats { color:var(--blue) }
   #summary { margin:12px 0 4px }
+  #lapControl, .runLine { display:flex; justify-content:space-between; align-items:center; gap:8px }
+  #lapControl { margin:0 0 10px; font-size:13px }
+  #lapTarget { width:85px; text-align:right }
+  #runPanel { margin-top:14px; font-size:13px; font-variant-numeric:tabular-nums }
+  #runPanel progress { height:10px; accent-color:var(--blue) }
+  #runPanel .runLine:last-child { color:var(--muted) }
+  #runPercent { color:var(--blue) }
   #go { flex:1; padding:10px 4px }
   @media (max-width:1080px) {
     .workspace { padding:0 12px 12px }
@@ -177,7 +188,7 @@
   .languagePicker svg { position:absolute; z-index:1; left:11px; width:18px; height:18px;
     fill:none; stroke:var(--muted); stroke-width:1.8; pointer-events:none }
   .language { width:100%; cursor:pointer; padding:7px 6px 7px 38px; font-size:13px }
-  #sidebar .languagePicker { margin:4px 0 }
+  #sidebar .languagePicker { margin:auto 0 4px }
   #sidebar .languagePicker svg { left:12px }
   #language { padding-left:46px; height:44px; font-size:15px; background:transparent; border-color:transparent }
   #language:hover { background:var(--line) }
@@ -222,10 +233,6 @@
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 3"/></svg>
     <span>运行日志</span>
   </button>
-  <button id="mount" title="挂载镜像" aria-label="挂载镜像">
-    <svg viewBox="0 0 24 24"><path d="M2 14l3-9h14l3 9M6 17h1m3 0h1"/><rect x="2" y="13" width="20" height="8" rx="2"/></svg>
-    <span>挂载镜像</span>
-  </button>
   <div class="languagePicker">
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="12" cy="12" r="10"/>
@@ -255,7 +262,6 @@
   </div>
   <button id="stop" disabled hidden>停止并恢复</button>
 </header>
-<div id="transfer" hidden role="status"><span id="phase"></span><progress id="bar"></progress><span id="bytes"></span></div>
 <dialog id="disclaimer" aria-labelledby="termsTitle">
   <div class="languagePicker">
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -279,8 +285,24 @@
 <div id="recovery" hidden>上次未确认清除模拟定位。请连接原设备，恢复后核对手机地图。
 <button id="recover">恢复原设备定位</button></div>
 <section id="checks" hidden>
-  <div class="pageTitle"><h2>设备与开发环境</h2><button id="again">重新检查</button></div>
+  <h2>设备与开发环境</h2>
   <div id="report" aria-live="polite"></div>
+  <div id="deviceActions">
+    <button id="again">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6"/></svg>
+      <span>重新检查</span>
+    </button>
+    <button id="developer">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>
+      <span>开启开发者模式</span>
+    </button>
+    <button id="mount" title="挂载镜像" aria-label="挂载镜像">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 14l3-9h14l3 9M6 17h1m3 0h1"/><rect x="2" y="13" width="20" height="8" rx="2"/></svg>
+      <span>挂载镜像</span>
+    </button>
+  </div>
+  <div id="transfer" hidden role="status"><span id="phase"></span><progress id="bar"></progress><span id="bytes"></span></div>
+  <p role="status" id="developerResult"></p>
   <button id="driver" hidden>获取 Apple 设备</button>
 </section>
 <section id="settings" hidden>
@@ -338,7 +360,15 @@
     <p id="error" role="alert"></p>
     <p id="summary"></p>
     <dl id="params"><dt>连接方式</dt><dd id="connection"></dd><dt>目标速度</dt><dd id="velocity"></dd><dt>更新间隔</dt><dd id="interval"></dd></dl>
+    <label id="lapControl"><span>目标圈数（0 为不限）</span><input type="number" id="lapTarget" min="0" max="9999" step="1" required value="1"></label>
     <div class="row"><button id="go">开始运行</button></div>
+    <div id="runPanel">
+      <div class="runLine"><span><span>当前圈数</span> <b id="runLaps">0 / 1</b></span><b id="runPercent">0%</b></div>
+      <progress id="runBar" max="1" value="0" aria-label="运行进度"></progress>
+      <div class="runLine"><span><span>已用时间</span> <b id="runTime">00:00:00</b></span><span id="runSpeed">— m/s</span></div>
+      <button id="resetLocation" style="width:100%;margin-top:12px">恢复实际定位</button>
+      <small id="runResult" role="status" hidden></small>
+    </div>
   </section>
 </main>
 </div>

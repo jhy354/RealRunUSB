@@ -12,9 +12,9 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parent
 RUNTIME_SHA256 = "268415f66b8a74d9d09e2d427ac4b9f11457464327c4a1a7e0a19fa7915f910e"
 PREFIX = "RealRunUSB-Beta2/runtime/"
-IMAGES = ("checks", "editor", "search", "settings", "startup")
+IMAGES = ("checks", "editor", "finish", "search", "settings", "startup")
 CDN = "https://raw.githubusercontent.com/jhy354/READMEIMAGE/4e87c5ca7d7e6bdbc1731302823b97932e6acd10/RealRunUSB/"
-SCREENSHOTS = "https://raw.githubusercontent.com/jhy354/READMEIMAGE/f3aa06584b3abe732a2d53cbc78e9e844054e8c5/RealRunUSB/v2.0.1/"
+SCREENSHOTS = "https://raw.githubusercontent.com/jhy354/READMEIMAGE/f5c93242e938dbbe658d57f4dcadf9ff965e5f0b/RealRunUSB/v2.0.2/"
 APP = (
     "main.py", "checks.py", "config.py", "config.yaml", "desktop.js", "i18n.js", "geo_utils.py",
     "image_mount.py", "apple-root.pem", "route.py", "route_editor.html", "route_editor.py",
@@ -33,7 +33,7 @@ def build(runtime, output, images):
         raise ValueError("Unexpected runtime archive. Use the original v2.0.0-beta.2 ZIP.")
     compiler = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
     output.mkdir(parents=True, exist_ok=True)
-    target = output / "RealRunUSB-Windows-x64-v2.0.1.zip"
+    target = output / "RealRunUSB-Windows-x64-v2.0.2.zip"
     with tempfile.TemporaryDirectory(dir=output) as temp:
         exe = Path(temp) / "RealRun.exe"
         subprocess.run([

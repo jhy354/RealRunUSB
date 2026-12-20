@@ -57,6 +57,10 @@ def settings(values):
     cfg.route_segments = int(cfg.route_segments)
     if cfg.speed_variation >= 1000 / cfg.speed:
         raise ValueError("配速浮动必须小于每公里用时")
+    laps = values.get("laps", 1)
+    if type(laps) is not int or not 0 <= laps <= 9999:
+        raise ValueError("目标圈数应为 0 到 9999 的整数")
+    cfg.laps = laps
     if values.get("manual"):
         port = str(values.get("port", "")).strip()
         if not values.get("host", "").strip() or not port.isdecimal() or len(port) > 5 or not 1 <= int(port) <= 65535:
@@ -74,11 +78,14 @@ class Desktop:
         self._lock = threading.Lock()
         self._worker = self._loop = self._task = None
         self._cancel = threading.Event()
+        self._release = None
         self._state = "就绪"
         self._progress = None
         self._action = ""
         self._failure = None
         self._attempt = 0
+        self._run_stats = self._started = None
+        self._developer_result = None
         self._heartbeat = time.monotonic()
         self._usb = None
         self._serial = None
@@ -137,7 +144,11 @@ class Desktop:
         self._heartbeat = time.monotonic()
         with self._lock:
             busy = self._worker is not None
-            return dict(busy=busy, state=self._state, failure=self._failure, lines=list(messages.lines.copy()),
+            stats = self._run_stats
+            if stats and self._started is not None:
+                stats = dict(stats, elapsed=time.monotonic() - self._started)
+            return dict(busy=busy, holding=self._release is not None, run_stats=stats, developer_result=self._developer_result,
+                        state=self._state, failure=self._failure, lines=list(messages.lines.copy()),
                         recovery=RECOVERY.exists(), progress=self._progress, action=self._action)
 
     def preferences(self):
@@ -211,7 +222,7 @@ class Desktop:
 
     def start(self, action, values, points):
         cfg = settings(values) if action == "run" else Config()
-        if action not in ("mount", "run", "recover"):
+        if action not in ("mount", "run", "recover", "reset", "developer"):
             raise ValueError("未知操作")
         route = convert_points(points) if action == "run" else []
         if action == "run":
@@ -227,6 +238,9 @@ class Desktop:
             if self._worker:
                 raise RuntimeError("请先停止当前任务")
             self._action = action
+            if action == "run":
+                self._run_stats = None
+            self._developer_result = None
             self._progress = self._serial = None
             self._cancel.clear()
             self._state = "准备中"
@@ -264,6 +278,13 @@ class Desktop:
         self._task = asyncio.current_task()
         if self._cancel.is_set():
             return
+        if action == "developer":
+            from checks import request_developer_mode
+            self._state = "正在请求开启开发者模式"
+            async with asyncio.timeout(25):
+                self._developer_result = await request_developer_mode()
+            log.info(self._developer_result)
+            return
         if action == "mount":
             from image_mount import mount
             self._state = "挂载镜像中"
@@ -283,7 +304,7 @@ class Desktop:
         async with AsyncExitStack() as stack:
             self._state = "连接设备中"
             async with asyncio.timeout(cfg.tunnel_timeout):
-                if values.get("manual") and action != "recover":
+                if values.get("manual") and action == "run":
                     connection = RemoteServiceDiscoveryService((values["host"].strip(), int(values["port"])))
                 else:
                     from pymobiledevice3.usbmux import list_devices
@@ -300,11 +321,17 @@ class Desktop:
                 channel = await stack.enter_async_context(LocationSimulation(dvt))
             log.info("定位服务已连接")
             identity = hashlib.sha256(rsd.udid.encode()).hexdigest()
-            await self._stream(action, route, cfg, channel, identity)
+            async def check_connection():
+                # A response on the same transport checks connectivity, not GPS accuracy.
+                from pymobiledevice3.services.dvt.instruments.device_info import DeviceInfo
+                async with DeviceInfo(dvt) as info:
+                    await info.mach_time_info()
 
-    async def _stream(self, action, route, cfg, channel, identity):
+            await self._stream(action, route, cfg, channel, identity, check_connection)
+
+    async def _stream(self, action, route, cfg, channel, identity, check_connection=None):
         from simulation import LocationSimulator
-        if action == "recover":
+        if action == "recover" or (action == "reset" and RECOVERY.exists()):
             if not RECOVERY.exists() or RECOVERY.read_text() != identity:
                 raise RuntimeError("请连接上次运行的原设备")
         else:
@@ -313,18 +340,58 @@ class Desktop:
             HOME.mkdir(parents=True, exist_ok=True)
             with RECOVERY.open("x") as marker:
                 marker.write(identity)
+        completed = False
         try:
             if action == "run":
                 self._state = "运行中"
-                await LocationSimulator(channel).run_forever(
-                    route, cfg.speed, cfg.speed_variation, cfg.dt, cfg.route_deviation, cfg.route_segments)
+                def update(lap, fraction, speed):
+                    with self._lock:
+                        if self._started is None:
+                            self._started = time.monotonic()
+                        self._run_stats = dict(lap=lap, target=cfg.laps, fraction=fraction, speed=speed)
+
+                await LocationSimulator(channel).run_laps(
+                    route, cfg.speed, cfg.speed_variation, cfg.dt, cfg.route_deviation,
+                    cfg.route_segments, cfg.laps, update)
+                completed = True
         finally:
+            with self._lock:
+                if self._started is not None:
+                    self._run_stats = dict(self._run_stats, elapsed=time.monotonic() - self._started)
+                    self._started = None
+                if completed and not self._cancel.is_set():
+                    self._release = asyncio.Event()
+                    self._state = "已停在终点"
+            if self._release is not None:
+                log.info("已停在终点，等待恢复实际定位")
+                try:
+                    await self._release.wait()
+                finally:
+                    # Disconnect/exit while holding keeps the original-device marker.
+                    with self._lock:
+                        self._release = None
             self._task = None
             self._state = "清除定位中"
-            await asyncio.wait_for(channel.clear(), 5)
-            await asyncio.sleep(0.3)
+            # stopLocationSimulation is fire-and-forget. Keep DVT open and
+            # repeat after the last simulated point has had time to settle.
+            async with asyncio.timeout(7):
+                try:
+                    await asyncio.wait_for(channel.clear(), 2)
+                except (OSError, asyncio.IncompleteReadError):
+                    log.warning("首次清除定位未完成，正在重试")
+                await asyncio.sleep(0.8)
+                await channel.clear()
+                if check_connection:
+                    await check_connection()
+                await asyncio.sleep(1.2)
             RECOVERY.unlink(missing_ok=True)
             log.info("已发送清除定位指令，请在手机地图核实")
+
+    def release_location(self):
+        with self._lock:
+            if self._release is None:
+                raise RuntimeError("当前未停在终点")
+            self._loop.call_soon_threadsafe(self._release.set)
 
     def stop(self):
         with self._lock:

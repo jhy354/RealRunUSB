@@ -108,7 +108,7 @@ async function setup() {
     checking = true;
     lastReport = null;
     message(el("report"),"正在检查…");
-    el("again").disabled = true;
+    el("developer").disabled = el("again").disabled = true;
     try {
       const result = await api.detect();
       lastReport = result;
@@ -125,11 +125,23 @@ async function setup() {
       el("device").classList.remove("ready");
       message(el("device"),"检测未完成");
       message(el("report"),e.message || "检测超时，请解锁手机后重试");
-    } finally { el("device").title = el("device").textContent; checking = false; el("again").disabled = false; }
+    } finally { el("device").title = el("device").textContent; checking = false; el("developer").disabled = el("again").disabled = false; }
   }
   bind("detect",()=>{showPage("detect"); return inspect();});
   bind("again",inspect);
+  bind("developer",async()=>{
+    if (busy || checking) return;
+    if (!confirm(translate("开启开发者模式会降低设备安全性，可能立即重启 iPhone 并中断热点。请保存工作，解锁并只连接一台 iPhone。继续吗？"))) return;
+    await api.start("developer",{},[]);
+  });
   bind("driver",()=>api.install_driver());
+  let holding = false;
+  bind("resetLocation",async()=>{
+    if (holding) return api.release_location();
+    if (confirm(translate("将停止当前 USB 设备的模拟定位。请只连接需要恢复的 iPhone，继续吗？"))) {
+      await api.start("reset",{},[]);
+    }
+  });
   bind("recover",()=>api.start("recover",values,[]));
   bind("cancel",()=>{showSettings(); message(el("settingError"),"");});
   bind("apply",async()=>{
@@ -270,7 +282,26 @@ async function setup() {
     render();
   });
   bind("mount",()=>api.start("mount",values,[]));
+  const target = el("lapTarget");
+  let previousStats, previousResult;
+  function drawRun(stats) {
+    const goal = stats?.target ?? target.valueAsNumber;
+    const lap = stats?.lap || 0, fraction = stats?.fraction || 0;
+    const progress = lap && goal ? (lap - 1 + fraction) / goal : fraction;
+    const seconds = Math.floor(stats?.elapsed || 0);
+    el("runTime").textContent = [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
+      .map(n=>String(n).padStart(2,"0")).join(":");
+    el("runLaps").textContent = lap + " / " + (goal === 0 ? "∞" : goal || "—");
+    el("runSpeed").textContent = (stats ? stats.speed.toFixed(2) : "—") + " m/s";
+    el("runBar").value = progress;
+    el("runPercent").textContent = Math.floor(progress*100) + "%";
+  }
+  target.oninput = ()=>{
+    drawRun(null);
+    el("runResult").hidden = true;
+  };
   bind("go",async()=>{
+    if (!target.reportValidity()) return;
     if(el("save").disabled) throw Error("请先绘制或选择有效路线");
     if(!values.manual) {
       const rows = await inspect();
@@ -280,7 +311,10 @@ async function setup() {
       }
     }
     if (el("save").disabled) throw Error("路线已变更，请重新检查");
-    await api.start("run",values,data());
+    if (!target.reportValidity()) return;
+    await api.start("run",{...values,laps:target.valueAsNumber},data());
+    drawRun(null);
+    el("runPanel").scrollIntoView({block:"nearest"});
   });
   bind("stop",()=>api.stop());
   let failureId;
@@ -289,11 +323,29 @@ async function setup() {
       const state = await api.status();
       const finished = busy && !state.busy;
       busy = state.busy;
+      target.disabled = busy;
+      holding = !!state.holding;
+      el("resetLocation").disabled = busy && !holding;
+      const statsKey = JSON.stringify(state.run_stats);
+      if (statsKey !== previousStats) {
+        previousStats = statsKey;
+        drawRun(state.run_stats);
+      }
+      let result = holding ? "已停在终点，点击「恢复实际定位」结束模拟。" : "";
+      if (!busy && !state.failure && !state.recovery && state.state === "已完成") {
+        if (state.action === "run" && state.run_stats) result = "目标已完成，已发送恢复指令，请在手机地图核实定位。";
+        if (["recover","reset"].includes(state.action)) result = "已发送清除定位指令，请在手机地图核实";
+      }
+      if (result !== previousResult) {
+        previousResult = result;
+        el("runResult").hidden = !result;
+        message(el("runResult"),result);
+      }
       el("state").hidden = !busy;
       message(el("state"),busy ? state.state : "");
       if (!busy && state.failure && state.failure.id !== failureId) {
         failureId = state.failure.id;
-        const task = {mount:"挂载镜像",run:"运行",recover:"恢复定位"}[state.action];
+        const task = {developer:"开启开发者模式",mount:"挂载镜像",run:"运行",recover:"恢复定位",reset:"恢复定位"}[state.action];
         showFailure((task || "操作") + "失败",state.failure.detail);
       }
       el("recovery").hidden = busy || !state.recovery;
@@ -309,6 +361,8 @@ async function setup() {
         message(el("bytes"),total ? "下载 "+Math.floor(done*100/total)+"% · "+mb(done)+" / "+mb(total)+" MiB" : "");
       }
       message(el("stop"),busy && state.action==="mount" ? "取消挂载" : "停止并恢复");
+      el("developer").inert = busy;
+      message(el("developerResult"),lastReport?.["开发者模式"]?.ok ? "" : state.developer_result || "");
       if(finished) inspect();
       const lines = el("lines"), text = state.lines.map(translate).join("\n");
       if (lines.textContent !== text) {
@@ -316,7 +370,7 @@ async function setup() {
         lines.textContent = text;
         if (follow) lines.scrollTop = lines.scrollHeight;
       }
-      el("stop").disabled = el("stop").hidden = !state.busy;
+      el("stop").disabled = el("stop").hidden = !state.busy || holding || ["developer","reset","recover"].includes(state.action) || state.state === "清除定位中";
       el("tools").hidden = busy || el("editor").hidden;
       el("settings").inert = busy;
       for(const id of ["go","mount","online","offline","clear","undo","points","web","local"]) {

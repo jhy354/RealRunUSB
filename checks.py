@@ -1,4 +1,4 @@
-"""Read-only diagnostics. Never pair, enable developer mode or mount automatically."""
+"""Read-only diagnostics and a separate, user-initiated Developer Mode request."""
 import asyncio
 import ctypes
 from image_mount import image_kind
@@ -67,3 +67,25 @@ async def _inspect():
     except Exception as exc:
         record("配对与信任", None, f"无法验证，请解锁并信任电脑 · {type(exc).__name__}")
     return rows
+
+
+async def request_developer_mode():
+    from pymobiledevice3.exceptions import AmfiError
+    from pymobiledevice3.services.amfi import AmfiService
+
+    devices = [d for d in await list_devices() if d.connection_type == "USB"]
+    if len(devices) != 1:
+        raise RuntimeError("请通过 USB 只连接一台 iPhone")
+    async with await create_using_usbmux(serial=devices[0].serial, connection_type="USB",
+                                         autopair=False) as phone:
+        if not phone.paired:
+            raise RuntimeError("请解锁并信任电脑后重试")
+        if await phone.get_developer_mode_status():
+            return "开发者模式已开启"
+        service = AmfiService(phone)
+        try:
+            await service.enable_developer_mode(enable_post_restart=False)
+        except AmfiError:
+            await service.reveal_developer_mode_option_in_ui()
+            return "请重新打开设置 → 隐私与安全性 → 开发者模式，打开开关并重启，解锁后确认，再点击重新检查。"
+        return "开启请求已发送。请等待 iPhone 重启，解锁并确认开启，然后点击重新检查。"

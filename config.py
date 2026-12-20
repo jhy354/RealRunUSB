@@ -18,6 +18,7 @@ class Config:
 
     #: Walking/running speed in meters per second (default ~12 min/mile)
     speed: float = 3.3
+    laps: int = 1  # Zero keeps running until stopped.
 
     #: Time step between location updates in seconds
     dt: float = 0.2

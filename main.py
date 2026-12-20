@@ -92,6 +92,14 @@ class Desktop:
             log.info("镜像 · %s", phase)
         self._progress = dict(phase=phase, done=done, total=total)
 
+    def system_language(self):
+        if sys.platform == "win32":
+            import ctypes
+            # PRIMARYLANGID covers simplified, traditional and regional Chinese.
+            return "zh" if (ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3ff) == 4 else "en"
+        import locale
+        return "zh" if (locale.getlocale()[0] or "").lower().startswith("zh") else "en"
+
     def quit(self):
         window.destroy()
 
@@ -178,7 +186,7 @@ class Desktop:
     def save_route(self, points):
         convert_points(points)
         result = window.create_file_dialog(webview.FileDialog.SAVE,
-                    directory=str(route_directory()), save_filename="新路线.txt",
+                    directory=str(route_directory()), save_filename="route.txt",
                     file_types=("Route (*.txt)",))
         if result:
             path = Path(result if isinstance(result, str) else result[0])

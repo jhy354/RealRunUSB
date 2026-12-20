@@ -10,6 +10,7 @@ class EditorHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         assets = {
+            "/i18n.js": ("i18n.js", "text/javascript"),
             "/desktop.js": ("desktop.js", "text/javascript"),
             "/": ("route_editor.html", "text/html"),
             "/leaflet/leaflet.css": ("leaflet/leaflet.css", "text/css"),

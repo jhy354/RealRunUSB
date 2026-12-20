@@ -25,7 +25,7 @@ class RouteEditorTests(unittest.TestCase):
         cls.addClassCleanup(cls.browser.close)
 
     def setUp(self):
-        self.page = self.browser.new_page(offline=True)
+        self.page = self.browser.new_page(offline=True, locale="zh-CN")
         self.addCleanup(self.page.close)
         self.page.set_default_timeout(5000)
         self.page.goto((ROOT / "route_editor.html").as_uri())
@@ -155,6 +155,61 @@ class RouteEditorTests(unittest.TestCase):
         page.wait_for_selector("#history")
         self.assertTrue(page.is_visible("#history"))
         self.assertIn("错误详情", page.inner_text("#lines"))
+
+    def test_language_switch_and_system_default(self):
+        page = self.page
+        page.add_init_script("""window.pywebview = {api:{
+          system_language:async()=>'en',
+          preferences:async()=>({}),
+          detect:async()=>({"USB 通信":{ok:true,detail:"Apple 设备服务可用"},
+                             "设备数量":{ok:false,detail:"已连接 0 台，请只连接一台"}}),
+          usb_changed:async()=>false,
+          list_routes:async()=>["北京大学-燕园校区-操场1.txt"],
+          open_route:async()=>[{lng:116,lat:40},{lng:116.002,lat:40}],
+          status:async()=>({busy:false,lines:["开始检查设备和开发环境"]})
+        }}""")
+        self.serve_desktop()
+        page.wait_for_selector("#disclaimer[open]")
+        self.assertEqual(page.inner_text("#accept"), "I understand, continue")
+        self.assertTrue(page.is_visible("#disclaimer .languagePicker svg"))
+        page.select_option("#termsLanguage","zh")
+        self.assertEqual(page.inner_text("#accept"), "我已了解，继续")
+        page.click("#accept")
+        page.click("#fold")
+        self.assertTrue(page.is_visible("#sidebar.compact .languagePicker svg"))
+        self.assertTrue(page.evaluate("""() => {
+            const box = document.querySelector("#sidebar .languagePicker svg").getBoundingClientRect();
+            return document.elementFromPoint(box.x+10,box.y+10) === el("language");
+        }"""))
+        page.select_option("#language","en")
+        page.click("#fold")
+        page.fill("#routeSearch", "PKU Yanyuan")
+        page.press("#routeSearch","Enter")
+        page.wait_for_function("!el('save').disabled")
+        draft = page.input_value("#points")
+        self.assertIn("Peking University",page.input_value("#routeSearch"))
+        page.click("#detect")
+        page.get_by_text("Apple device service available").wait_for()
+        page.select_option("#language","zh")
+        self.assertIn("Apple 设备服务可用",page.inner_text("#report"))
+        page.click("#prefs")
+        page.fill("#speed","4.5")
+        page.select_option("#language","en")
+        self.assertEqual(page.input_value("#speed"),"4.5")
+        page.click("#routes")
+        self.assertEqual(page.input_value("#points"),draft)
+        page.select_option("#language","zh")
+        self.assertEqual(page.input_value("#routeSearch"),"北京大学-燕园校区-操场1")
+        page.reload()
+        page.wait_for_selector("#disclaimer[open]")
+        self.assertEqual(page.input_value("#termsLanguage"),"en")
+
+    def test_non_chinese_fallback(self):
+        page = self.browser.new_page(offline=True,locale="fr-FR")
+        self.addCleanup(page.close)
+        page.goto((ROOT / "route_editor.html").as_uri())
+        self.assertEqual(page.get_attribute("html","lang"),"en")
+        self.assertEqual(page.inner_text("#save"),"Save route")
 
     def test_sidebar_and_system_theme(self):
         page = self.page

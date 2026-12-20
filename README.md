@@ -1,149 +1,146 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/jhy354/READMEIMAGE/4e87c5ca7d7e6bdbc1731302823b97932e6acd10/RealRunUSB/icon.png" width="96" height="96" alt="RealRunUSB 蓝色跑道与定位图标">
+  <img src="https://raw.githubusercontent.com/jhy354/READMEIMAGE/4e87c5ca7d7e6bdbc1731302823b97932e6acd10/RealRunUSB/icon.png" width="96" height="96" alt="RealRunUSB track and location pin">
 </p>
 
 <h1 align="center">RealRunUSB</h1>
 
-**[下载 Windows x64 便携版 · v2.0.0](https://github.com/jhy354/RealRunUSB/releases/download/v2.0.0/RealRunUSB-Windows-x64-v2.0.0.zip)**　·　[历史版本](https://github.com/jhy354/RealRunUSB/releases)　·　[校园路线索引](docs/ROUTES.md)
+**English** · [简体中文](README.zh-CN.md)
 
-RealRunUSB 是一款 Windows 桌面定位测试工具。它通过 USB 连接已授权的 iPhone 或 iPad，使用开发者服务沿指定路线模拟位置。程序不生成步数、步频或加速度计数据。请仅在获得授权的设备和应用中使用。
+**[Download for Windows x64 · v2.0.1](https://github.com/jhy354/RealRunUSB/releases/download/v2.0.1/RealRunUSB-Windows-x64-v2.0.1.zip)** · [All releases](https://github.com/jhy354/RealRunUSB/releases) · [Route index (Chinese)](docs/ROUTES.md)
 
-## 快速开始
+RealRunUSB is a Windows desktop app for testing location-based features on an authorized iPhone or iPad over USB. Draw a route or choose a local preset, then simulate movement along the route. The app does not generate steps, cadence or accelerometer readings.
 
-1. **启动**　完整解压便携包，在可写目录中双击 `RealRun.exe`。保留同级的 `app` 和 `runtime` 文件夹。便携版已内置 Python，通常无需管理员权限。
-2. **阅读声明**　每次启动都会弹出免责声明。点击「我已了解，继续」进入主界面，或点击「退出程序」关闭。只预览路线时可以先不连接设备。
-3. **连接手机**　使用支持数据传输的 USB 线连接一台设备。解锁手机，按系统提示信任电脑。打开「连接检查」，逐项查看结果。
-4. **准备开发环境**　按提示开启开发者模式。若检查显示镜像未挂载，保持联网和手机解锁，点击左下角「挂载镜像」。完成后重新检查。
-5. **选择路线**　在「路线绘制」右上角输入 `南开 八里台`，按 Enter 载入。也可以在地图上点击至少两个不同位置自行绘制。核对路径、距离和参数后点击「开始运行」。
-6. **停止并确认**　点击顶部「停止并恢复」，等待任务结束。打开手机地图确认已恢复真实定位，再断开连接。
+## Choose a language
 
-![浅色界面中载入南开大学八里台校区路线，右侧显示单圈距离、坐标和运行参数](https://raw.githubusercontent.com/jhy354/READMEIMAGE/4e87c5ca7d7e6bdbc1731302823b97932e6acd10/RealRunUSB/editor.png)
+At each launch, RealRunUSB checks the current user's Windows display language. Chinese locales open in Simplified Chinese. Other locales open in English. Use the selector in the startup notice or at the bottom of the sidebar to switch instantly. Your choice lasts for the current session. Draft routes and unsaved settings stay intact.
 
-## 使用范围与风险
+Map labels, custom filenames and some system messages retain their original language.
 
-模拟位置可能影响地图、位置共享和其他依赖系统定位的应用。测试期间不要依赖该设备导航。请遵守学校规定、应用服务条款及所在地法律，勿用于伪造运动记录或考勤。预设路线只用于测试，不表示场地可以进入或对外开放。
+## Quick start
 
-![每次启动均显示的免责声明，提供退出和继续两个选项](https://raw.githubusercontent.com/jhy354/READMEIMAGE/4e87c5ca7d7e6bdbc1731302823b97932e6acd10/RealRunUSB/startup.png)
+1. **Extract the entire ZIP** to a writable folder. Keep `RealRun.exe`, `app` and `runtime` together. Double-click `RealRun.exe`. The portable package includes Python.
+2. **Read the startup notice** and choose **I understand, continue**. You can preview routes without connecting a device.
+3. **Connect one device** with a USB data cable. Unlock it and trust the computer when prompted. Open **Device checks**.
+4. **Prepare the device**. Enable Developer Mode if needed. If the developer image is missing, click **Mount image** and keep the device unlocked. Check the result before starting.
+5. **Choose a route**. In **Routes**, enter `PKU Yanyuan 1` in the upper-right search box and press Enter. Alternatively, click at least two different points on the map. Review the route and settings, then click **Start**.
+6. **Finish the test**. Click **Stop and restore**, wait for the task to finish and confirm the actual location in Maps before disconnecting.
 
-## 设备与系统要求
+![Peking University, Yanyuan Campus, Track 1 in the route editor](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f3aa06584b3abe732a2d53cbc78e9e844054e8c5/RealRunUSB/v2.0.1/en/editor.png)
 
-| 项目 | 要求或验证范围 |
+## Responsible use
+
+Use only devices and apps you have permission to test. Follow local laws, school policies and service terms. Do not falsify workout or attendance records. Simulated positions can affect navigation, location sharing and other apps. Avoid relying on the test device for navigation. Inclusion in the route library does not imply permission to enter a site.
+
+![Startup notice with a language selector and options to exit or continue](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f3aa06584b3abe732a2d53cbc78e9e844054e8c5/RealRunUSB/v2.0.1/en/startup.png)
+
+## Requirements and compatibility
+
+| Component | Requirements and testing |
 | --- | --- |
-| 电脑 | Windows x64，安装 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) 和 [Apple 设备](https://apps.microsoft.com/detail/9np83lwlpz9k) 或可用的 Apple USB 驱动 |
-| iOS 17.4 至 26.x | 程序使用 Personalized 开发者镜像流程。此前已在 iOS 18.7 真机验证，未逐版本验证 |
-| iOS 27.x | 实验支持 Cryptex 镜像流程。签名、挂载和恢复尚未在 iOS 27 真机验证 |
-| 其他系统版本 | 当前版本检查不接受低于 17.4 或主版本高于 27 的设备 |
-| 网络 | 本地路线搜索、经纬度解析和截图标定可离线使用。在线地图、地名搜索、首次下载镜像和签名可能需要联网 |
+| PC | Windows x64 with [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) and [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) or working Apple USB drivers |
+| iOS 17.4 through 26.x | Uses personalized developer images. Earlier testing covered a physical device running iOS 18.7. Other versions have not all been tested. |
+| iOS 27.x | Experimental Cryptex support. Signing, mounting and restoration still need verification on physical hardware. |
+| Other versions | The version check excludes releases before 17.4 and major versions above 27. |
+| Network | Local route search, coordinate entry and screenshot calibration work offline. Online maps, place searches, image downloads and signing may require internet access. |
 
-### 如何看连接检查
+### Device checks
 
-![未连接设备时的检查页面，使用模拟检查结果演示各项状态](https://raw.githubusercontent.com/jhy354/READMEIMAGE/4e87c5ca7d7e6bdbc1731302823b97932e6acd10/RealRunUSB/checks.png)
+![Example device checks using simulated results with no device connected](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f3aa06584b3abe732a2d53cbc78e9e844054e8c5/RealRunUSB/v2.0.1/en/checks.png)
 
-图中使用模拟的未连接状态。绿色表示通过，红色表示未通过，灰色短横表示未确认或该项无需操作。左下角指示灯只反映设备准备情况，收起侧栏后悬停可查看文字。
+Green means passed. Red indicates a problem. Gray means the check is pending, unavailable or optional. The dot at the bottom of the sidebar reports device readiness. Hover over it in the collapsed sidebar to see the status.
 
-| 检查项 | 未通过时如何处理 |
+| Check | What to do |
 | --- | --- |
-| 管理员权限 | 默认 USB 用户态隧道无需提权，此项灰色时可继续 |
-| USB 通信、设备数量 | 确认 Apple 设备应用能识别手机。只保留一台 USB 设备，必要时更换数据线或端口 |
-| 配对与信任 | 解锁手机并确认信任，随后点击「重新检查」 |
-| 系统版本 | 对照上表核对实际版本，实验支持仍可能因系统变化失败 |
-| 开发者模式 | 打开手机「设置 → 隐私与安全性 → 开发者模式」，按系统指引重启并确认。参阅 [Apple 开发者模式说明](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) |
-| 开发者镜像 | 已挂载可直接复用。未挂载时点击「挂载镜像」，期间保持解锁和连接 |
+| Administrator | The default USB tunnel works without elevation. A gray indicator here is expected. |
+| USB service and device count | Verify that Apple Devices recognizes the phone. Connect only one device and try another cable or port if necessary. |
+| Pairing and trust | Unlock the device, trust the computer and click **Check again**. |
+| OS version | Compare the detected version with the compatibility table. |
+| Developer Mode | Open **Settings → Privacy & Security → Developer Mode** on the device. Restart and confirm when prompted. See [Apple's instructions](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device). |
+| Developer image | Reuse an existing mount or click **Mount image**. Keep the device connected and unlocked. |
 
-### 为什么需要挂载镜像
+### Developer images
 
-开发者镜像用于启用设备上的开发调试服务。程序通过 [pymobiledevice3](https://github.com/doronz88/pymobiledevice3) 建立用户态隧道，连接定位模拟服务，再按设定间隔发送路线坐标。
+A developer image enables the debugging services used for location testing. RealRunUSB connects through a [pymobiledevice3](https://github.com/doronz88/pymobiledevice3) userspace tunnel and sends coordinates to the location simulation service.
 
-- 程序根据系统版本选取[固定版本的镜像文件](https://github.com/doronz88/DeveloperDiskImage/tree/a9ae4c1c47105d195d860badf04c0e2a835b99d8/PersonalizedImages)，按大小和 SHA-256 校验，复用有效缓存。两种镜像分开存放。
-- **下载达到 100% 后请继续等待。** 程序还需要校验、按需请求 Apple 签名、传输和挂载，最后重新读取设备状态。以「连接检查」结果为准。
-- 取消挂载不能撤销设备已执行的操作。中断后请重新检查。若 Cryptex 已安装但没有挂载，先重启设备并解锁，再重新检查。
-- 随包的 `apple-root.pem` 用于验证 Apple 签名服务的 HTTPS 连接，程序不会将它导入 Windows 系统证书库。
+The app selects [pinned image files](https://github.com/doronz88/DeveloperDiskImage/tree/a9ae4c1c47105d195d860badf04c0e2a835b99d8/PersonalizedImages) by OS version. It checks file sizes and SHA-256 digests before reusing cached files. Each image type has a separate cache.
 
-## 搜索与管理路线
+**A download reaching 100% does not mean the image is mounted.** Wait for verification, signing when required, transfer and mounting. Confirm success in **Device checks**. Cancellation cannot undo completed device operations. If a Cryptex image is installed but unmounted, restart and unlock the device, then check again.
 
-![深色模式下搜索南开大学，结果按校区和操场编号区分，右侧标注数据来源](https://raw.githubusercontent.com/jhy354/READMEIMAGE/4e87c5ca7d7e6bdbc1731302823b97932e6acd10/RealRunUSB/search.png)
+The bundled `apple-root.pem` verifies the HTTPS connection to Apple's signing service. The app does not add it to the Windows certificate store.
 
-在右上角「搜索路线」中输入学校、校区或操场编号。关键词以空格分隔，结果须同时包含所有关键词。搜索只读取本机路线文件名，不向地图服务发送关键词。
+## Find and manage routes
 
-| 输入或操作 | 效果 |
+![Searching for PKU in dark mode with campus names, track numbers and source labels](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f3aa06584b3abe732a2d53cbc78e9e844054e8c5/RealRunUSB/v2.0.1/en/search.png)
+
+Search local files and English preset names in either language. Separate terms with spaces to require all of them. Local route queries stay on your computer. The separate **Find place** button searches the map.
+
+| Search or control | Result |
 | --- | --- |
-| `南开` | 查看南开大学已收录的路线 |
-| `南开 津南 2` | 筛选津南校区的操场 2 |
-| `浙江大学 紫金港` | 查看紫金港校区的多个场地 |
-| ↑ / ↓、Enter、Esc | 移动高亮、选取路线、取消搜索 |
-| 文件夹图标、刷新图标 | 打开路线目录、重新读取文件列表 |
+| `PKU` or `Peking University` | All included Peking University tracks |
+| `PKU Yanyuan 2` | Track 2 on the Yanyuan campus |
+| `北大 燕园 1` | The same bilingual search using Chinese terms for Track 1 |
+| ↑ / ↓, Enter, Esc | Move through matches, load a route or cancel |
+| Folder and refresh icons | Open the route directory and rescan its files |
 
-### 预设覆盖与精度
+### Coverage and accuracy
 
-本版收录 **39 所学校、104 个校区或院区、148 条路线**。学校范围依据[教育部“985 工程”名单](https://www.moe.gov.cn/srcsite/A22/s7065/200612/t20061206_128833.html)。**尚未覆盖全部校区和全部操场**。详见[逐校统计、每条路线的地图来源和待补充地点](docs/ROUTES.md)。
+The library includes **148 routes at 104 campuses or institutes across 39 universities**. Coverage is incomplete. The [route index](docs/ROUTES.md) lists the source for each route and locations awaiting better data.
 
-| 搜索结果标记 | 数量 | 含义 |
+| Label | Routes | Meaning |
 | --- | ---: | --- |
-| 跑道线 | 67 | 取自公开地图中的跑道线或内圈边界，可能沿跑道边缘 |
-| 轮廓估算 | 79 | 按场地中心、朝向与尺寸拟合，可能偏离实际跑道 |
-| 原有路线 | 2 | 原项目中南开八里台、浙大海宁的路线，保留原坐标 |
+| Track outline | 67 | Based on a mapped running track or its inner boundary |
+| Estimated | 79 | Fitted to the dimensions and orientation of a mapped sports field. The path can differ from the actual lanes. |
+| Original | 2 | Existing routes preserved in BD-09 coordinates |
 
-文件命名采用 `学校-校区-操场编号.txt`，例如 `南开大学-八里台校区-操场1.txt`。编号用于区分同一校区的场地，与校方编号可能不同。所有距离均按文件坐标估算，未逐条实测。请先核对地图和路线，再用于测试。
+English display names map to the original files. For example, **Peking University · Yanyuan · Track 1** uses `北京大学-燕园校区-操场1.txt`. Track numbers distinguish presets and may differ from official names. Distances are estimates. Review each path before use.
 
-### 编辑和保存
+### Edit and save
 
-1. **地图编辑**　左侧搜索框用于查地点或输入 `经度,纬度`，例如 `116.298,40.009`。点击地图添加点，拖动平移，滚轮缩放。「查看全线」将所有点缩放到视野内。虚线表示终点到起点的自动返回段。
-2. **底图不可用**　自动模式会尝试备用底图。也可手动选择「仅显示路线」，使用经纬度和本地路线继续编辑。地图切换保留坐标，地名查询需要联网。
-3. **截图标定**　选择正北朝上的局部地图截图，填写两个已知的 BD-09 坐标，按 A、B 顺序在图片上点击相应位置。参考点应在横纵两个方向都拉开距离。标定后继续点击添加路线点。
-4. **保存**　在线地图和截图标定分别保留本次会话的草稿。点击「保存路线」写入 UTF-8 文本。便携版默认目录为 `app/routes/`，源码版为 `routes/`。存到其他目录的文件需要放回路线目录并刷新，才能搜索到。关闭窗口前请先保存。
+- **Map**. Search for a place or enter longitude followed by latitude, such as `116.3067,39.9937`. Click to add points, drag to pan and scroll to zoom. **Fit route** shows the full loop. The dashed line returns to the start.
+- **Route only**. If the primary map fails, automatic mode tries a backup. Choose **Route only** to work with coordinates and local files without requesting tiles. Switching layers preserves the route.
+- **Calibrate image**. Choose a north-up image. Enter two known BD-09 coordinates near opposite corners, then click the corresponding landmarks in order. Click again to add points. The image and map editors keep separate drafts.
+- **Save route**. The default folder is `app/routes/` in the portable package and `routes/` in a source checkout. Copy external route files into this folder and refresh the list. Save drafts before closing.
 
 <details>
-<summary>路线文件格式与坐标系</summary>
+<summary>Coordinate format</summary>
 
-每个坐标点为一个 JSON 对象，点之间使用英文逗号分隔，最外层没有方括号。下面是格式示意。
+Use UTF-8 text with comma-separated JSON objects and no surrounding array.
 
-```jsonc
-{"lng":116.2980,"lat":40.0090,"crs":"WGS84"},
-{"lng":116.2985,"lat":40.0095,"crs":"WGS84"}
+```text
+{"lng":116.3067625,"lat":39.9937302,"crs":"WGS84"},
+{"lng":116.3067744,"lat":39.9936759,"crs":"WGS84"}
 ```
 
-地图编辑使用 WGS-84。未声明 `crs` 的历史路线按 BD-09 读取并转换。载入本地路线后自动进入地图编辑。请不要把其他坐标系的数值直接标为 WGS-84。`catalog.json` 记录内置文件的来源类型，修改预设时建议另存为新名称。
+The map editor uses WGS-84. Files without a `crs` field default to BD-09 and are converted on load. Save customized presets under new names so the source labels in `catalog.json` stay accurate.
 
 </details>
 
-## 运行参数
+## Settings
 
-![参数设置页面，手动隧道未勾选时 RSD 地址和端口不可编辑](https://raw.githubusercontent.com/jhy354/READMEIMAGE/4e87c5ca7d7e6bdbc1731302823b97932e6acd10/RealRunUSB/settings.png)
+![Settings with RSD fields disabled until Manual tunnel is selected](https://raw.githubusercontent.com/jhy354/READMEIMAGE/f3aa06584b3abe732a2d53cbc78e9e844054e8c5/RealRunUSB/v2.0.1/en/settings.png)
 
-| 参数 | 默认值 | 说明 |
+| Setting | Default | Meaning |
 | --- | ---: | --- |
-| 目标速度 | 3.3 m/s | 基准速度，必须大于零 |
-| 更新间隔 | 0.2 s | 相邻位置的目标发送间隔，实际间隔受设备响应影响 |
-| 配速浮动 | 15 秒/公里 | 每圈调整每公里用时。设为 0 可关闭，必须小于基准每公里用时 |
-| 路线偏移 | 0.000025 度 | 相对于路线的坐标偏移量，设为 0 可关闭 |
-| 偏移分段数 | 5 | 必须为 1 至 1000 的整数 |
-| 隧道超时 | 30 s | 建立定位连接的等待时间 |
-| 手动隧道 | 关闭 | 仅在已有 RSD 隧道时启用，填写地址和 1 至 65535 的端口 |
+| Target speed | 3.3 m/s | Positive baseline speed |
+| Update interval | 0.2 s | Target time between updates. Device response times can affect delivery. |
+| Pace variation | 15 s/km | Per-lap adjustment. Set to zero to disable. Must be less than the baseline time per kilometer. |
+| Route deviation | 0.000025 degrees | Coordinate offset. Set to zero to disable. |
+| Deviation segments | 5 | An integer between 1 and 1,000 |
+| Tunnel timeout | 30 s | Time allowed to establish the connection |
+| Manual tunnel | Off | Enable only for an existing RSD tunnel. Enter its address and a port from 1 to 65535. |
 
-点击「保存设置」后生效。「撤销更改」恢复已保存的值。主题跟随 Windows 浅色或深色模式，左上角图标可收起侧栏。运行或挂载期间，顶部保留当前任务和停止按钮。
+Click **Save settings** to apply changes or **Discard changes** to restore saved values. The interface follows the Windows light or dark theme. Use the upper-left button to collapse the sidebar. The stop button remains accessible while a task is running.
 
-## 日志、隐私与异常恢复
+## Logs, privacy and recovery
 
-- **操作失败**　弹窗显示原因。点击「查看日志」定位到运行日志末尾，或点击「知道了」关闭。日志自动记录连接检查、任务阶段、进度和错误，最多保留本次会话的 800 条记录。分享前请遮盖设备信息、本地路径等隐私内容。
-- **意外断开**　重新连接原设备并解锁。若顶部出现恢复提示，点击「恢复原设备定位」，完成后在手机地图核实。不要直接删除恢复标记。
-- **本机数据**　参数位于 `%LOCALAPPDATA%\RealRun\settings.json`。定位恢复标记为同一目录的 `pending-clear`，用于核对原设备。更新便携版前请备份自建路线。
-- **网络请求**　在线底图会请求视野内的瓦片。地名搜索把查询词发送给 [Photon](https://github.com/komoot/photon)。镜像下载和签名分别需要访问镜像源和 Apple 服务。网络受限时，本地路线搜索和坐标编辑仍可使用。
+- **Errors**. Choose **View log** in the error dialog to see the latest activity. The app retains up to 800 entries for the current session. Redact device information and local paths before sharing logs.
+- **Unexpected disconnect**. Reconnect and unlock the original device. If the recovery prompt appears, click **Restore location** and verify the result in Maps. Keep the recovery marker until restoration succeeds.
+- **Local data**. Settings are stored in `%LOCALAPPDATA%\RealRun\settings.json`. The neighboring `pending-clear` marker helps identify the original device. Back up custom routes before updating.
+- **Network requests**. Map providers receive tile requests for the current view. [Photon](https://github.com/komoot/photon) receives place queries. Developer image downloads and signing use the image host and Apple services.
 
-## Windows 便携包与图标
+## Run from source
 
-蓝色跑道和定位标记是本版的应用图标。[RealRunUSB.ico](RealRunUSB.ico) 包含 16 至 256 像素的 10 个尺寸。启动器在编译时嵌入图标，程序窗口由 pywebview 加载同一份 ICO。本文的图标和五张操作截图托管在 [READMEIMAGE](https://github.com/jhy354/READMEIMAGE/tree/4e87c5ca7d7e6bdbc1731302823b97932e6acd10/RealRunUSB)。便携包另附离线副本。
-
-| 文件或目录 | 用途 |
-| --- | --- |
-| `RealRun.exe` | 用 Windows 的 C# 编译器生成的 x64 图形启动器，检查运行文件和 WebView2 |
-| `app/` | Python 业务代码、图形界面、图标、地图组件、预设路线和使用说明 |
-| `runtime/` | 随包分发的 Python 3.11 与依赖。启动器以 `-E -s` 参数调用其中的 `pythonw.exe` 运行 `app/main.py` |
-
-请整体移动或解压这三个部分。GitHub 自动生成的源码压缩包不包含运行环境，普通用户请使用顶部的 Windows 便携包链接。
-
-## 源码运行与验证
-
-开发环境建议 Windows x64、Python 3.11、Chrome 和 WebView2。在仓库根目录打开 PowerShell。以下命令用于开发和回归测试，日常操作都在图形界面完成。
+Use Windows x64, Python 3.11 and WebView2. From the repository root in PowerShell, run the following commands.
 
 ```powershell
 py -3.11 -m venv .venv
@@ -151,25 +148,27 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe main.py
 ```
 
-关闭窗口后运行测试。
+To run the tests, install Chrome, close the app and run the following commands.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install playwright
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-浏览器测试使用本机 Chrome。设备测试使用模拟对象，覆盖连接检查、停止与恢复、镜像版本分流和缓存校验。可将 `REALRUN_DDI_TEST_DIR` 指向已校验的 Cryptex 镜像目录，使用本地文件验证解析流程。这些测试无法代替真机挂载和定位验证。
+Device tests use mocks. To check parsing with local Cryptex assets, set `REALRUN_DDI_TEST_DIR` to a verified image directory. These tests cannot confirm behavior on a physical device.
 
-### 重新打包 Windows 版
+### Build a Windows package
 
-在 Windows x64 上安装 Python 3.11，并确认系统存在 .NET Framework 4.x 的 `csc.exe`。本版沿用[已发布 Beta 2 包](https://github.com/jhy354/RealRunUSB/releases/download/v2.0.0-beta.2/RealRunUSB-Windows-x64-beta.2.zip)中的运行环境。将原 ZIP 放在仓库上一级目录，在仓库根目录执行以下命令。
+The C# launcher embeds [RealRunUSB.ico](RealRunUSB.ico) and starts `runtime/pythonw.exe -E -s main.py` in `app/`. Keep the launcher, application files and Python runtime together. GitHub source archives omit the runtime.
+
+Install the .NET Framework 4.x C# compiler on Windows x64. Place the original [Beta 2 ZIP](https://github.com/jhy354/RealRunUSB/releases/download/v2.0.0-beta.2/RealRunUSB-Windows-x64-beta.2.zip) one directory above the checkout and run this command from the repository root.
 
 ```powershell
 py -3.11 build_windows.py ..\RealRunUSB-Windows-x64-beta.2.zip ..\dist
 ```
 
-脚本先校验旧包 SHA-256，仅复制其 `runtime/`，再编译当前的 `RealRun.cs` 并打入当前源码、路线库和文档。默认从固定版本的图床下载文档图片，也可用 `--images` 指向已下载的六张 PNG 所在目录。输出为新的 ZIP 及其 SHA-256。若依赖版本发生变化，需要先更新运行环境和校验值。
+The script checks the archive digest, reuses only its runtime, compiles the launcher and includes both guides and their screenshots. It fetches the documentation icon from [READMEIMAGE](https://github.com/jhy354/READMEIMAGE) unless you pass `--images` with a folder containing `icon.png`. It prints the resulting ZIP path and SHA-256 digest.
 
-## 地图数据与许可
+## Map credits
 
-地图及相关路线数据来自 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。OSM 衍生路线数据库按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供，详见[来源索引](docs/ROUTES.md)和[路线文件](routes/)。请遵守[底图使用政策](https://operations.osmfoundation.org/policies/tiles/)。备用底图由 [terrestris](https://www.terrestris.de/en/openstreetmap-wms/) 提供。地图组件使用 [Leaflet](leaflet/LICENSE)。
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The derived route database is available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [route sources](docs/ROUTES.md), [route files](routes/) and the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). Backup tiles are provided by [terrestris](https://www.terrestris.de/en/openstreetmap-wms/). See the [Leaflet license](leaflet/LICENSE).

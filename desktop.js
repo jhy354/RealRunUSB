@@ -19,12 +19,14 @@ for (const [key,[title,def]] of Object.entries(fields)) {
   el("options").append(label);
   values[key] = def;
 }
+bindLabels(el("options"));
+setLanguage(language);
 function syncTunnel() {
   el("host").disabled = el("port").disabled = !el("manual").checked;
 }
 el("manual").onchange = syncTunnel;
 function showSettings() {
-  el("connection").textContent = values.manual ? "手动 RSD" : "USB";
+  message(el("connection"),values.manual ? "手动 RSD" : "USB");
   el("velocity").textContent = values.speed + " m/s";
   el("interval").textContent = values.dt + " s";
   for (const key in fields) el(key)[el(key).type==="checkbox"?"checked":"value"] = values[key];
@@ -38,7 +40,7 @@ function checkIcon(ok) {
   const icon = document.createElementNS("http://www.w3.org/2000/svg","svg");
   icon.setAttribute("viewBox","0 0 24 24");
   icon.setAttribute("role","img");
-  icon.setAttribute("aria-label",ok===null ? "未确认" : ok ? "通过" : "未通过");
+  icon.setAttribute("aria-label",translate(ok===null ? "未确认" : ok ? "通过" : "未通过"));
   icon.classList.add(ok===null ? "unknown" : ok ? "pass" : "fail");
   const path = ok===null ? "M8 12h8" : ok ? "M7 12l3.3 3.3L17 8.7" : "M9 9l6 6m0-6l-6 6";
   icon.innerHTML = '<circle cx="12" cy="12" r="11" fill="currentColor" opacity=".14"/>' +
@@ -53,8 +55,8 @@ function display(route) {
   el("fit").click();
 }
 function showFailure(title, error) {
-  el("failureTitle").textContent = title;
-  el("failureDetail").textContent = error?.message || String(error);
+  message(el("failureTitle"),title);
+  message(el("failureDetail"),error?.message || String(error));
   el("failure").returnValue = "";
   if (!el("failure").open) el("failure").showModal();
 }
@@ -66,13 +68,17 @@ el("failure").onclose = () => {
 };
 function bind(id, fn) {
   el(id).onclick = async () => {
-    el("notice").textContent = "";
+    message(el("notice"),"");
     try { await fn(); }
     catch(e) { showFailure("操作失败",e); }
   };
 }
 async function setup() {
   const api = window.pywebview.api;
+  if (api.system_language) {
+    try { setLanguage(await api.system_language()); }
+    catch { /* Keep the browser locale if Windows cannot report a display language. */ }
+  }
   const terms = el("disclaimer");
   terms.oncancel = event => event.preventDefault();
   el("quit").onclick = () => api.quit();
@@ -80,44 +86,52 @@ async function setup() {
     terms.onclose = resolve;
     terms.showModal();
   });
-  el("options").oninput = () => { el("settingError").textContent = ""; };
+  el("options").oninput = () => { message(el("settingError"),""); };
   let checking = false, busy = false;
+  let lastReport;
+  function drawReport() {
+    if (!lastReport) return;
+    messages.delete(el("report"));
+    el("report").replaceChildren();
+    for (const [key,row] of Object.entries(lastReport)) {
+      const line = document.createElement("p");
+      const name = document.createElement("strong");
+      name.textContent = translate(key);
+      const detail = document.createElement("span");
+      detail.textContent = translate(row.detail);
+      line.append(checkIcon(row.ok),name,detail);
+      el("report").append(line);
+    }
+  }
   async function inspect() {
     if (checking) return;
     checking = true;
-    el("report").textContent = "正在检查…";
+    lastReport = null;
+    message(el("report"),"正在检查…");
     el("again").disabled = true;
     try {
       const result = await api.detect();
-      el("report").replaceChildren();
-      for (const [key,row] of Object.entries(result)) {
-        const line = document.createElement("p");
-        const name = document.createElement("strong");
-        name.textContent = key;
-        const detail = document.createElement("span");
-        detail.textContent = row.detail;
-        line.append(checkIcon(row.ok),name,detail);
-        el("report").append(line);
-      }
+      lastReport = result;
+      drawReport();
       el("driver").hidden = result["USB 通信"].ok === true;
-      el("device").textContent = !result["USB 通信"].ok ? "驱动或服务异常" :
+      message(el("device"),!result["USB 通信"].ok ? "驱动或服务异常" :
         !result["设备数量"].ok ? "请连接一台设备" : !result["配对与信任"].ok ? "待信任" :
         result["系统版本"]?.ok === false ? "系统版本不支持" :
         !result["开发者模式"].ok ? "请检查开发者模式" :
-        result["开发者镜像"].ok ? "USB 已就绪" : "请检查镜像";
-      el("device").classList.toggle("ready",el("device").textContent === "USB 已就绪");
+        result["开发者镜像"].ok ? "USB 已就绪" : "请检查镜像");
+      el("device").classList.toggle("ready",messages.get(el("device")) === "USB 已就绪");
       return result;
     } catch(e) {
       el("device").classList.remove("ready");
-      el("device").textContent = "检测未完成";
-      el("report").textContent = e.message || "检测超时，请解锁手机后重试";
+      message(el("device"),"检测未完成");
+      message(el("report"),e.message || "检测超时，请解锁手机后重试");
     } finally { el("device").title = el("device").textContent; checking = false; el("again").disabled = false; }
   }
   bind("detect",()=>{showPage("detect"); return inspect();});
   bind("again",inspect);
   bind("driver",()=>api.install_driver());
   bind("recover",()=>api.start("recover",values,[]));
-  bind("cancel",()=>{showSettings(); el("settingError").textContent = "";});
+  bind("cancel",()=>{showSettings(); message(el("settingError"),"");});
   bind("apply",async()=>{
     const next = {};
     for (const key in fields) {
@@ -128,13 +142,19 @@ async function setup() {
       await api.save_preferences(next);
       Object.assign(values,next);
       showSettings();
-      el("settingError").textContent = "设置已保存";
-    } catch(e) {el("settingError").textContent = e.message;}
+      message(el("settingError"),"设置已保存");
+    } catch(e) {message(el("settingError"),e.message);}
   });
   const list = el("routeList"), search = el("routeSearch");
   let loadedText = "", loadedName = "", names = [], matches = [], active = -1;
   const sources = api.route_sources ? await api.route_sources() : {};
-  const label = name => name.slice(0,-4);
+  const label = routeLabel;
+  document.addEventListener("languagechange", () => {
+    drawReport();
+    el("device").title = el("device").textContent;
+    if (list.hidden) closeList();
+    else filterRoutes(search.value);
+  });
   function closeList() {
     list.hidden = true;
     search.setAttribute("aria-expanded","false");
@@ -153,7 +173,11 @@ async function setup() {
   function filterRoutes(query) {
     const normalize = text => text.normalize("NFKC").toLowerCase();
     const terms = normalize(query).trim().split(/\s+/);
-    matches = names.filter(name=>terms.every(term=>normalize(label(name)).includes(term)));
+    matches = names.filter(name=>{
+      const aliases = name.startsWith("北京大学-") ? " PKU 北大" : "";
+      const text = normalize(name.slice(0,-4) + " " + (routeNames[name] || "") + aliases);
+      return terms.every(term=>text.includes(term));
+    });
     list.replaceChildren();
     active = -1;
     matches.forEach((name,index)=>{
@@ -163,7 +187,7 @@ async function setup() {
       item.textContent = label(name);
       if (sources[name]) {
         const badge = document.createElement("span");
-        badge.textContent = sources[name];
+        badge.textContent = translate(sources[name]);
         item.append(badge);
       }
       item.onclick = () => selectRoute(name);
@@ -172,7 +196,7 @@ async function setup() {
     if (!matches.length) {
       const empty = document.createElement("div");
       empty.className = "empty";
-      empty.textContent = names.length ? "未找到匹配路线" : "路线目录为空";
+      empty.textContent = translate(names.length ? "未找到匹配路线" : "路线目录为空");
       list.append(empty);
     }
     list.hidden = false;
@@ -211,11 +235,11 @@ async function setup() {
   async function selectRoute(name) {
     search.blur();
     search.disabled = true;
-    el("notice").textContent = "";
+    message(el("notice"),"");
     try {
       const route = await api.open_route(name);
       const draft = online ? field.value : drafts.online;
-      if (draft.trim() && draft !== loadedText && !confirm("当前地图有未保存的修改，确定切换路线？")) {
+      if (draft.trim() && draft !== loadedText && !confirm(translate("当前地图有未保存的修改，确定切换路线？"))) {
         return;
       }
       display(route);
@@ -233,11 +257,11 @@ async function setup() {
       loadedText = snapshot;
       loadedName = typeof saved === "string" ? saved : "";
     }
-    el("notice").textContent = "已保存路线";
+    message(el("notice"),"已保存路线");
     await refreshRoutes();
   });
   bind("clear",()=>{
-    if (!confirm("清空当前路线？")) return;
+    if (!confirm(translate("清空当前路线？"))) return;
     if (online) {
       search.value = "";
       loadedName = loadedText = "";
@@ -266,7 +290,7 @@ async function setup() {
       const finished = busy && !state.busy;
       busy = state.busy;
       el("state").hidden = !busy;
-      el("state").textContent = busy ? state.state : "";
+      message(el("state"),busy ? state.state : "");
       if (!busy && state.failure && state.failure.id !== failureId) {
         failureId = state.failure.id;
         const task = {mount:"挂载镜像",run:"运行",recover:"恢复定位"}[state.action];
@@ -276,17 +300,17 @@ async function setup() {
       el("transfer").hidden = !state.progress;
       if(state.progress) {
         const {phase,done,total} = state.progress;
-        el("phase").textContent = phase;
+        message(el("phase"),phase);
         if(total) {
           el("bar").max = total;
           el("bar").value = done;
         } else el("bar").removeAttribute("value");
         const mb = n => (n/1048576).toFixed(2);
-        el("bytes").textContent = total ? "下载 "+Math.floor(done*100/total)+"% · "+mb(done)+" / "+mb(total)+" MiB" : "";
+        message(el("bytes"),total ? "下载 "+Math.floor(done*100/total)+"% · "+mb(done)+" / "+mb(total)+" MiB" : "");
       }
-      el("stop").textContent = busy && state.action==="mount" ? "取消挂载" : "停止并恢复";
+      message(el("stop"),busy && state.action==="mount" ? "取消挂载" : "停止并恢复");
       if(finished) inspect();
-      const lines = el("lines"), text = state.lines.join("\n");
+      const lines = el("lines"), text = state.lines.map(translate).join("\n");
       if (lines.textContent !== text) {
         const follow = lines.scrollHeight - lines.scrollTop - lines.clientHeight < 32;
         lines.textContent = text;
